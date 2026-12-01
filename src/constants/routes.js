@@ -71,6 +71,10 @@ export const ROUTES = Object.freeze({
     accountPaymentReceipt: "/account/payments/receipt/:receiptId",
     accountProfile: "/account/profile",
 
+    // ================= Gallery =================
+    gallery: "/gallery",
+    galleryDetail: "/gallery/:albumSlug/:albumId",
+
     // ================= LEGACY ALIASES & FALLBACK =================
     legacyDashboard: "/dashboard",
     legacyProfile: "/profile",
