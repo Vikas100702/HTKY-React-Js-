@@ -71,7 +71,7 @@ export const GeneralDonation = () => {
   } = helpers;
 
   return (
-    <section className="w-full bg-[url('/src/assets/pattern-bg.jpg')] bg-no-repeat bg-fill bg-top">
+    <section className="w-full bg-[url('/src/assets/pattern-bg.jpg')] bg-no-repeat bg-fill bg-top pb-5">
       {/* Header */}
       <section className="relative text-white py-4 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto text-center">
@@ -83,7 +83,6 @@ export const GeneralDonation = () => {
           </h1>
         </div>
       </section>
-
       {/* 2. VALIDATION & WARNING NOTIFICATION */}
       {warningMessage && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
@@ -132,7 +131,6 @@ export const GeneralDonation = () => {
           </div>
         </div>
       )}
-
       {/* 3. CATEGORY NAVIGATION TABS */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto py-3 no-scrollbar">
@@ -155,7 +153,6 @@ export const GeneralDonation = () => {
           })}
         </div>
       </div>
-
       {/* 4. CONTROLS BAR: FULL WIDTH SEARCH BAR */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2">
         <div className="w-full pb-6 border-b border-gray-200">
@@ -204,7 +201,6 @@ export const GeneralDonation = () => {
           </div>
         </div>
       </div>
-
       {/* 5. CONTENT GRID / SKELETON / EMPTY / CARDS */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
         {isLoading ? (
@@ -289,7 +285,7 @@ export const GeneralDonation = () => {
                   }`}
                 >
                   {/* Image */}
-                  <div className="relative h-48 bg-amber-50 overflow-hidden">
+                  <div className="relative w-full h-60 bg-amber-50 overflow-hidden">
                     <img
                       src={resolveImageUrl(item.image)}
                       alt={item.refDataName}
@@ -298,7 +294,7 @@ export const GeneralDonation = () => {
                         e.currentTarget.onerror = null;
                         e.currentTarget.src = FALLBACK_IMAGE;
                       }}
-                      className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                      className="w-full h-full object-contain object-[center_18%] transition-transform duration-300 hover:scale-105"
                     />
                   </div>
 
@@ -489,11 +485,8 @@ export const GeneralDonation = () => {
           </div>
         )}
       </main>
-
       {/* 6. PERSISTENT AGGREGATED CHECKOUT BAR                                */}
-
       <CommonCartFooter checkoutPath="/checkout" />
-
       {/* 7. MODAL DIALOGS CONTAINER */}
       <DonationSlotModal
         dateModal={dateModal}
