@@ -157,7 +157,7 @@ export const FOOTER_STATIC_DATA = {
         { label: 'EVENTS', path: ROUTES.communityEvents || '/community-events' },
         { label: 'SERVICES', path: ROUTES.services || '/services' },
         { label: 'DONATIONS', path: ROUTES.generalDonations || '/donations/general' },
-        { label: 'GALLERY', path: ROUTES.newsletters || '/newsletters' },
+        { label: 'GALLERY', path: ROUTES.gallery || '/gallery' },
         { label: 'DOWNLOAD APK', path: ROUTES.calendar || '/calendar' },
     ],
     policyLinks: [
