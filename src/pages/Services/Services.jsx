@@ -51,7 +51,7 @@ export const Services = () => {
   }, [services, searchQuery]);
 
   return (
-    <section className="w-full min-h-screen bg-[url('/src/assets/pattern-bg.jpg')] bg-no-repeat bg-fill bg-top pb-28">
+    <section className="w-full min-h-screen bg-[#faf7f2] bg-[url('/src/assets/pattern-bg.jpg')] bg-fixed bg-cover bg-center bg-no-repeat pb-5">
       {/* 1. Header Title */}
       <section className="relative text-white py-4 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto text-center">
@@ -64,7 +64,6 @@ export const Services = () => {
           </p>
         </div>
       </section>
-
       {/* 2. Validation / Warning Alert Banner */}
       {activeToast && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2">
@@ -101,7 +100,6 @@ export const Services = () => {
           </div>
         </div>
       )}
-
       {/* 3. Controls Bar: Full Width Search Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
         <div className="w-full pb-6 border-b border-gray-200">
@@ -138,7 +136,6 @@ export const Services = () => {
           </div>
         </div>
       </div>
-
       {/* 4. Content Grid */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
         {isServicesLoading ? (
@@ -186,7 +183,6 @@ export const Services = () => {
           </div>
         )}
       </main>
-
       {/* 5. Reusable Common Cart Footer */}
       <CommonCartFooter checkoutPath="/checkout" />
     </section>
