@@ -3,10 +3,14 @@
  * @description TanStack Query hook with robust Data Adapter for Volunteer & Subscribe CTA section.
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
+import { ENV_CONFIG } from '../../../config/envConfig';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
+import { ROUTES } from '../../../constants/routes';
+import { useAuthStore } from '../../../store/useAuthStore';
+import { encodeBase64, decodeBase64 } from '../../../utils/base64';
 
 /**
  * Fallback static data in array of objects format for buttons.
@@ -18,7 +22,7 @@ const VOLUNTEER_SUBSCRIBE_DATA = [
         description: 'We are excited to have you join us as a volunteer at the Hindu Temple of Kentucky (HTKY). Please complete the form below to register as a volunteer. Your participation is highly appreciated!',
         imageUrl: '/src/assets/DSC0114.jpg',
         buttons: [
-            { label: 'Register', path: '/register' }
+            { label: 'Register', path: `${ROUTES.volunteerSignUp}` }
         ]
     },
     {
@@ -27,7 +31,7 @@ const VOLUNTEER_SUBSCRIBE_DATA = [
         description: 'Join our community and be the first to know about our new updates. To learn more about HTKY monthly events and special occasions, please subscribe to the HTKY mailing list.',
         imageUrl: '/src/assets/Subscribe.jpg',
         buttons: [
-            { label: 'SUBSCRIBE', path: '/subscribe' }
+            { label: 'SUBSCRIBE', path: '' }
         ]
     }
 ];
@@ -97,5 +101,60 @@ export const useGetVolunteerSubscribe = () => {
         gcTime: 30 * 60 * 1000,
         refetchOnWindowFocus: false,
         retry: 1,
+    });
+};
+
+/**
+ * 4. Subscribe Mutation Hook (`POST /api/home/addSubscription`)
+ */
+export const useAddSubscription = () => {
+    return useMutation({
+        mutationFn: async () => {
+            const { userId, user, updateUserProfile } = useAuthStore.getState();
+
+            const rawEmail = user?.email || '';
+            const plainEmail = String(decodeBase64(rawEmail) || rawEmail).trim();
+            const encodedEmail = plainEmail ? encodeBase64(plainEmail) : '';
+
+            if (!encodedEmail) {
+                throw new Error('Please sign in with a valid email to subscribe.');
+            }
+
+            const payload = {
+                dataJson: {
+                    MemberId: userId || user?.id || '',
+                    Email: encodedEmail,
+                    DOB: user?.dob || '',
+                    Name: user?.name || `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
+                    Mobile: user?.phone || '',
+                    City: user?.city || '',
+                    State: user?.state || '',
+                    Nakshatram: user?.nakshatram || '',
+                    gotraName: user?.gotraName || '',
+                    ZipCode: user?.zipCode || '',
+                    SpouseName: user?.spouseName || '',
+                    ChildrenDetails: user?.childrenDetails || '',
+                    recCreDate: user?.recCreDate || '',
+                    menberType: 'DEVOTEE',
+                },
+                clientId: ENV_CONFIG.CLIENT_ID,
+            };
+
+            const res = await apiClient.post(
+                ENDPOINTS.ADD_SUBSCRIPTION || 'api/home/addSubscription',
+                payload,
+                { pre: true }
+            );
+
+            if (String(res?.statusCode) !== '1') {
+                throw new Error(res?.message || 'Unable to subscribe. Please try again.');
+            }
+
+            if (typeof updateUserProfile === 'function') {
+                updateUserProfile({ email: encodedEmail });
+            }
+
+            return res;
+        },
     });
 };
