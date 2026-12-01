@@ -67,6 +67,7 @@ export const ENDPOINTS = Object.freeze({
     NMI_MAKE_PAYMENT: 'NMI_Payment/makePayment',
     UPDATE_TRANSACTION_STATUS: 'api/bookingService/updateTransactionStatus',
     ADD_MEMBERSHIP: 'api/home/addMemberShip',
+    ADD_SUBSCRIPTION: 'api/home/addSubscription',
     GET_CUMULATIVE_AMOUNT: 'api/users/getCumulativeAmount',
     GET_EVENT_AND_NOTIFICATION_DATA: '/api/bookingService/getEventAndNotificationData',
     VALIDATE_CAW_PAYMENT_CARD: 'api/payment/validateCAWPaymentCard',
@@ -79,4 +80,5 @@ export const ENDPOINTS = Object.freeze({
     GET_RECURRING_DATA: 'api/analytics/getrecurringData',
     UPDATE_RECURRING_DATA: 'api/analytics/updateRecurringData',
     SEND_YEARLY_TAX_LETTER_PDF: 'api/emailSend/sendBookingDataPdfOnMail',
+
 });
