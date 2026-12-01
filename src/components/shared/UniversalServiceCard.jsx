@@ -1100,7 +1100,7 @@ export const UniversalServiceCard = ({
       }`}
     >
       {/* Top Image */}
-      <div className="relative h-48 bg-amber-50 overflow-hidden">
+      {/* <div className="relative h-48 bg-amber-50 overflow-hidden">
         <img
           src={
             !imageError && service.imageUrl ? service.imageUrl : FALLBACK_IMAGE
@@ -1108,7 +1108,19 @@ export const UniversalServiceCard = ({
           alt={service.title}
           loading="lazy"
           onError={() => setImageError(true)}
-          className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+          className="w-full h-full object-top transition-transform duration-300 hover:scale-105"
+        /> */}
+
+      {/* Top Image (Balanced 240px Height + Full-Width Fill + Face-Centered Crop) */}
+      <div className="relative w-full h-60 bg-amber-50 overflow-hidden">
+        <img
+          src={
+            !imageError && service.imageUrl ? service.imageUrl : FALLBACK_IMAGE
+          }
+          alt={service.title}
+          loading="lazy"
+          onError={() => setImageError(true)}
+          className="w-full h-full object-contain object-[center_18%] transition-transform duration-300 hover:scale-105"
         />
 
         {isFacilityMode && isGrey && (
