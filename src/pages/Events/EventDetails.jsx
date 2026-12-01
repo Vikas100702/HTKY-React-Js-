@@ -1,16 +1,3 @@
-/**
- * @file src/pages/Events/EventDetails.jsx
- * @description Presentational route page for `/event/:eventSlug/:eventId`.
- * Renders the top Event Hero (image lightbox, date range, rich description,
- * sponsorship amount, and direct Add to Cart when parent `serviceAmount > 0`)
- * followed by the lower child offerings section reusing `UniversalServiceCard`
- * and `CommonCartFooter` for 100% UI/UX consistency across Services, Sponsorships,
- * Donations, and Events.
- *
- * Strict Tech Stack: Modern React JS (Pure ES6+ JavaScript, NO TypeScript).
- * Aligns strictly with Critical Architectural Non-Negotiables #1, #2, #3, #4, and #5.
- */
-
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -33,12 +20,6 @@ import { APP_COLORS } from "../../constants/appColors";
 import { APP_FONTS } from "../../constants/appTheme";
 import bgCard from "../../assets/bg-card.png";
 
-/**
- * Strips potentially unsafe tags and inline event handlers from backend rich-text HTML.
- *
- * @param {string} rawHtml
- * @returns {string}
- */
 const sanitizeEventHtml = (rawHtml) => {
   if (!rawHtml || typeof rawHtml !== "string") return "";
   return rawHtml
