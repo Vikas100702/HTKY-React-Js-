@@ -233,40 +233,6 @@ export const MyDonations = () => {
           }}
           searchPlaceholder="Search by receipt #, donation name, payment method..."
         />
-        <AccountFilterToolbar
-          dateMode={dateMode}
-          onDateModeChange={(val) => {
-            setDateMode(val);
-            setPage(1);
-          }}
-          selectedMonth={selectedMonth}
-          onSelectedMonthChange={(val) => {
-            setSelectedMonth(val);
-            setPage(1);
-          }}
-          selectedYear={selectedYear}
-          onSelectedYearChange={(val) => {
-            setSelectedYear(val);
-            setPage(1);
-          }}
-          yearOptions={yearOptions}
-          fromDateIso={fromDateIso}
-          onFromDateChange={(val) => {
-            setFromDateIso(val);
-            setPage(1);
-          }}
-          toDateIso={toDateIso}
-          onToDateChange={(val) => {
-            setToDateIso(val);
-            setPage(1);
-          }}
-          searchQuery={searchQuery}
-          onSearchChange={(val) => {
-            setSearchQuery(val);
-            setPage(1);
-          }}
-          searchPlaceholder="Search by receipt #, donation name, payment method..."
-        />
       </div>
 
       {/* ================= ERROR ALERT ================= */}
