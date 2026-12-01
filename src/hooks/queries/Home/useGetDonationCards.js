@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { ROUTES } from '../../../constants/routes';
 
 const MOCK_API_RESPONSE = {
     data: [
@@ -6,21 +7,21 @@ const MOCK_API_RESPONSE = {
             _id: "don_01",
             refDataName: "Donations",
             imageUrl: "/src/assets/donations.jpg",
-            targetPath: "/donations/donations",
+            targetPath: `${ROUTES.generalDonations}`,
             status: "ACTIVE"
         },
         {
             _id: "don_02",
             refDataName: "Sponsorship",
             imageUrl: "/src/assets/sponsorship.png",
-            targetPath: "/donations/sponsorship",
+            targetPath: `${ROUTES.sponsorships}`,
             status: "ACTIVE"
         },
         {
             _id: "don_03",
             refDataName: "Membership",
             imageUrl: "/src/assets/membership.png",
-            targetPath: "/donations/smembership",
+            targetPath: `${ROUTES.membership}`,
             status: "ACTIVE"
         }
     ]
