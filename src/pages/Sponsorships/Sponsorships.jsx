@@ -69,7 +69,7 @@ export const Sponsorships = () => {
 
   return (
     <section
-      className="w-full min-h-screen bg-[url('/src/assets/pattern-bg.jpg')] bg-no-repeat bg-fill bg-top pb-20"
+      className="w-full min-h-screen bg-[url('/src/assets/pattern-bg.jpg')] bg-fixed bg-cover bg-center bg-no-repeat pb-5"
       aria-labelledby="sponsorships-page-heading"
     >
       {/* 1. Page Header */}
@@ -155,4 +155,3 @@ export const Sponsorships = () => {
 };
 
 export default Sponsorships;
-
