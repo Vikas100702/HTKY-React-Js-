@@ -123,14 +123,69 @@ import { apiClient } from "../../api/client";
 import { BASE_URL, ENDPOINTS } from "../../constants/apiConstants";
 import { ROUTES } from "../../constants/routes";
 import { buildComponentConfigPayload } from "../../utils/apiPayloadBuilder";
+import { APP_URLS } from "../../config/envConfig";
+
+const EXTERNAL_SCHOOL_KEYS = new Set(["HINDU SCHOOL", "HSKY", "hinduSchool"]);
+
+/**
+ * Resolves a navigation menu item into a safe internal route or external URL.
+ * Keeps all routing and URL resolution logic strictly inside the data-adapter layer.
+ *
+ * @param {string} refKey - Backend refDataName identifier
+ * @param {string} title - Display title of the menu item
+ * @param {string} [fallbackId="menu"] - Fallback anchor ID when path resolves to home
+ * @returns {{ path: string, isExternal: boolean }} Resolved destination descriptor
+ */
+const resolveNavDestination = (refKey, title, fallbackId = "menu") => {
+    const cleanTitle = String(title || "").trim().toUpperCase();
+
+    // Only Hindu School navigates to the standalone external HSKY application
+    if (EXTERNAL_SCHOOL_KEYS.has(refKey) || EXTERNAL_SCHOOL_KEYS.has(cleanTitle)) {
+        return { path: APP_URLS.HSKY_URL, isExternal: true };
+    }
+
+    // All remaining routes strictly stay within the internal HTKY SPA
+    if (cleanTitle === "GENERAL DONATION" || cleanTitle === "GENERAL DONATIONS") {
+        return { path: ROUTES.generalDonations, isExternal: false };
+    }
+    if (cleanTitle === "RECURRING DONATION" || cleanTitle === "RECURRING DONATIONS") {
+        return { path: ROUTES.recurringDonations, isExternal: false };
+    }
+    if (cleanTitle === "MY ACCOUNT") {
+        return { path: ROUTES.myAccount, isExternal: false };
+    }
+    if (cleanTitle === "LOGOUT") {
+        return { path: "#logout", isExternal: false };
+    }
+
+    const mappedPath = ROUTES[refKey] || ROUTES.home;
+    const isHome = cleanTitle === "HOME";
+
+    if (mappedPath === ROUTES.home && !isHome) {
+        return { path: `#${fallbackId}`, isExternal: false };
+    }
+
+    return { path: mappedPath, isExternal: false };
+};
 
 const MY_ACCOUNT_MENU_ITEM = {
     id: "my-account-menu",
     title: "MY ACCOUNT",
     path: ROUTES.myAccount,
+    isExternal: false,
     subMenu: [
-        { id: "my-account-dashboard", title: "MY ACCOUNT", path: ROUTES.myAccount },
-        { id: "my-account-logout", title: "LOGOUT", path: "#logout" },
+        {
+            id: "my-account-dashboard",
+            title: "MY ACCOUNT",
+            path: ROUTES.myAccount,
+            isExternal: false,
+        },
+        {
+            id: "my-account-logout",
+            title: "LOGOUT",
+            path: "#logout",
+            isExternal: false,
+        },
     ],
 };
 
@@ -160,6 +215,7 @@ const adaptNavMenuData = (rawData) => {
             const parent = entry.Parent || {};
             const refName = String(parent.refDataName || "").trim();
             const displayTitle = String(parent.displayName || refName || "MENU").trim();
+            const parentId = entry._id || `nav-${idx}`;
 
             const childList = Array.isArray(entry["Child Grid"]) ? entry["Child Grid"] : [];
             const activeSubMenu = childList
@@ -174,20 +230,21 @@ const adaptNavMenuData = (rawData) => {
                     const childTitle = String(
                         child?.displayName || child?.dispalyName || childRef || "SUB MENU"
                     ).trim();
+                    const childId = `${parentId}-sub-${subIdx}`;
 
                     return {
-                        id: `${entry._id || idx}-sub-${subIdx}`,
+                        id: childId,
                         refDataName: childRef,
                         title: childTitle,
-                        path: ROUTES[childRef] || ROUTES.home,
+                        ...resolveNavDestination(childRef, childTitle, childId),
                     };
                 });
 
             return {
-                id: entry._id || `nav-${idx}`,
+                id: parentId,
                 refDataName: refName,
                 title: displayTitle,
-                path: ROUTES[refName] || ROUTES.home,
+                ...resolveNavDestination(refName, displayTitle, parentId),
                 subMenu: activeSubMenu,
             };
         });

@@ -22,8 +22,20 @@ const getSecureEnvVar = (key, isOptional = false) => {
         }
         return ""; // Empty string prevents UI hard crashes, delegates failure to API layer.
     }
-    return value;
+    return String(value).trim();
 };
+
+/**
+ * Resolves cross-application URLs safely across local development and production builds.
+ */
+const resolveAppUrl = (envKey, devFallback, prodFallback) => {
+    if (import.meta.env.DEV) {
+        return devFallback;
+    }
+    const configuredURL = getSecureEnvVar(envKey, true);
+    return (configuredURL || prodFallback).replace(/\/+$/, "");
+};
+
 
 export const ENV_CONFIG = Object.freeze({
     VITE_RECAPTCHA_SITE_KEY: getSecureEnvVar("VITE_RECAPTCHA_SITE_KEY"),
@@ -33,6 +45,19 @@ export const ENV_CONFIG = Object.freeze({
     CLIENT_ID: getSecureEnvVar("VITE_CLIENT_ID"),
     PARAYANAM_EVENT_ID: getSecureEnvVar("VITE_PARAYANAM_EVENT_ID"),
     PARAYANAM_MEMBER_ID: getSecureEnvVar("VITE_PARAYANAM_MEMBER_ID"),
+});
+
+export const APP_URLS = Object.freeze({
+    HTKY_URL: resolveAppUrl(
+        "VITE_HTKY_URL",
+        "http://localhost:5173",
+        "https://htky.org"
+    ),
+    HSKY_URL: resolveAppUrl(
+        "VITE_HSKY_URL",
+        "http://localhost:5174",
+        "https://school.htky.org"
+    ),
 });
 
 export const FIREBASE_CONFIG = Object.freeze({

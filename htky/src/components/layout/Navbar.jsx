@@ -1,55 +1,36 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { NavLink } from "react-router-dom";
+import { useNavigate, NavLink } from "react-router-dom";
+import { ShoppingCart } from "lucide-react";
 import { useGetNavMenu } from "../../hooks/queries/useGetNavMenu";
 import { APP_COLORS } from "../../constants/appColors";
 import { APP_FONTS } from "../../constants/appTheme";
-import { ShoppingCart } from "lucide-react";
 import { useCartStore } from "../../store/useCartStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useModalStore } from "../../store/useModalStore";
 import { ROUTES } from "../../constants/routes";
 
-const resolveSafePath = (item) => {
-  if (!item) return ROUTES.home;
-
-  const title = (item.title || "").trim().toUpperCase();
-
-  if (title === "GENERAL DONATION" || title === "GENERAL DONATIONS") {
-    return ROUTES.generalDonations;
-  }
-  if (title === "RECURRING DONATION" || title === "RECURRING DONATIONS") {
-    return ROUTES.recurringDonations;
-  }
-  if (title === "MY ACCOUNT") {
-    return ROUTES.myAccount;
-  }
-  if (title === "LOGOUT") {
-    return "#logout";
-  }
-
-  const isHome = title === "HOME";
-  const rawPath = item.path || ROUTES.home;
-
-  if (rawPath === ROUTES.home && !isHome) {
-    return `#${item.id || item._id || "menu"}`;
-  }
-
-  return rawPath;
-};
-
+/**
+ * Pure presentational Navigation Bar component.
+ * Consumes normalized navigation items (with pre-resolved `path` and `isExternal` flags)
+ * directly from `useGetNavMenu` without embedding routing or URL resolution logic in JSX.
+ */
 export const Navbar = () => {
   const navigate = useNavigate();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const logout = useAuthStore((state) => state.logout);
   const openModal = useModalStore((state) => state.openModal);
 
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [openDropdownId, setOpenDropdownId] = useState(null);
+  const totalCartCount = useCartStore((state) => state.totalCount);
+
+  const { data: navItems, isLoading } = useGetNavMenu();
+
   const handleLogout = () => {
     logout();
     window.location.reload();
   };
 
-  // On cart click, open the sign-in modal if the user is not signed in; otherwise, navigate to checkout.
   const handleCartClick = () => {
     if (!isAuthenticated) {
       openModal("SIGN_IN");
@@ -57,12 +38,6 @@ export const Navbar = () => {
     }
     navigate(ROUTES.checkout);
   };
-
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [openDropdownId, setOpenDropdownId] = useState(null);
-  const totalCartCount = useCartStore((state) => state.totalCount);
-
-  const { data: navItems, isLoading } = useGetNavMenu();
 
   const toggleMobileDropdown = (id) => {
     setOpenDropdownId((prevId) => (prevId === id ? null : id));
@@ -102,10 +77,12 @@ export const Navbar = () => {
           {/* Mobile View: Menu Toggle Button */}
           <div className="flex items-center md:hidden w-full justify-between">
             <button
+              type="button"
               onClick={() => setIsMobileOpen((prev) => !prev)}
               className="p-1.5 rounded-md hover:bg-black/20 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition-colors cursor-pointer"
               style={{ color: APP_COLORS.textInverse }}
               aria-label="Toggle Navigation Menu"
+              aria-expanded={isMobileOpen}
             >
               <svg
                 className="h-6 w-6"
@@ -143,45 +120,59 @@ export const Navbar = () => {
               }
               const hasSubMenu =
                 Array.isArray(item?.subMenu) && item.subMenu.length > 0;
-
-              const safePath = resolveSafePath(item);
+              const targetPath = item.path || ROUTES.home;
 
               return (
                 <div key={item.id} className="relative group">
-                  <NavLink
-                    to={safePath}
-                    end
-                    className="px-3 py-3 transition-opacity duration-200 flex items-center space-x-1 uppercase tracking-wider hover:opacity-80"
-                    style={({ isActive }) => {
-                      const active = isActive && !safePath.startsWith("#");
-                      return {
-                        color: active
-                          ? APP_COLORS.secondary
-                          : APP_COLORS.textInverse,
-                        borderBottom: active
-                          ? `2px solid ${APP_COLORS.secondary}`
-                          : "2px solid transparent",
-                      };
-                    }}
-                  >
-                    <span>{item.title}</span>
-                    {hasSubMenu && (
-                      <svg
-                        className="w-3.5 h-3.5 ml-0.5 group-hover:rotate-180 transition-transform duration-200"
-                        style={{ color: APP_COLORS.secondary }}
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 9l-7 7-7-7"
-                        />
-                      </svg>
-                    )}
-                  </NavLink>
+                  {item.isExternal ? (
+                    <a
+                      href={targetPath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-3 transition-opacity duration-200 flex items-center space-x-1 uppercase tracking-wider hover:opacity-80"
+                      style={{
+                        color: APP_COLORS.textInverse,
+                        borderBottom: "2px solid transparent",
+                      }}
+                    >
+                      <span>{item.title}</span>
+                    </a>
+                  ) : (
+                    <NavLink
+                      to={targetPath}
+                      end
+                      className="px-3 py-3 transition-opacity duration-200 flex items-center space-x-1 uppercase tracking-wider hover:opacity-80"
+                      style={({ isActive }) => {
+                        const active = isActive && !targetPath.startsWith("#");
+                        return {
+                          color: active
+                            ? APP_COLORS.secondary
+                            : APP_COLORS.textInverse,
+                          borderBottom: active
+                            ? `2px solid ${APP_COLORS.secondary}`
+                            : "2px solid transparent",
+                        };
+                      }}
+                    >
+                      <span>{item.title}</span>
+                      {hasSubMenu && (
+                        <svg
+                          className="w-3.5 h-3.5 ml-0.5 group-hover:rotate-180 transition-transform duration-200"
+                          style={{ color: APP_COLORS.secondary }}
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 9l-7 7-7-7"
+                          />
+                        </svg>
+                      )}
+                    </NavLink>
+                  )}
 
                   {/* Desktop Submenu / Dropdown */}
                   {hasSubMenu && (
@@ -194,15 +185,30 @@ export const Navbar = () => {
                       }}
                     >
                       {item.subMenu.map((sub) => {
-                        const safeSubPath = resolveSafePath(sub);
+                        const subPath = sub.path || ROUTES.home;
+
+                        if (sub.isExternal) {
+                          return (
+                            <a
+                              key={sub.id}
+                              href={subPath}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block px-4 py-2.5 text-xs transition-colors uppercase tracking-wider hover:bg-black/20"
+                              style={{ color: APP_COLORS.textInverse }}
+                            >
+                              {sub.title}
+                            </a>
+                          );
+                        }
 
                         return (
                           <NavLink
                             key={sub.id}
-                            to={safeSubPath}
+                            to={subPath}
                             end
                             onClick={(e) => {
-                              if (safeSubPath === "#logout") {
+                              if (subPath === "#logout") {
                                 e.preventDefault();
                                 handleLogout();
                               }
@@ -210,7 +216,7 @@ export const Navbar = () => {
                             className="block px-4 py-2.5 text-xs transition-colors uppercase tracking-wider hover:bg-black/20"
                             style={({ isActive }) => {
                               const active =
-                                isActive && !safeSubPath.startsWith("#");
+                                isActive && !subPath.startsWith("#");
                               return {
                                 color: active
                                   ? APP_COLORS.secondary
@@ -271,7 +277,7 @@ export const Navbar = () => {
             const hasSubMenu =
               Array.isArray(item?.subMenu) && item.subMenu.length > 0;
             const isSubMenuOpen = openDropdownId === item.id;
-            const safePath = resolveSafePath(item);
+            const targetPath = item.path || ROUTES.home;
 
             return (
               <div
@@ -279,30 +285,45 @@ export const Navbar = () => {
                 className="border-b border-white/10 last:border-none"
               >
                 <div className="flex items-center justify-between py-2">
-                  <NavLink
-                    to={safePath}
-                    end
-                    onClick={() => setIsMobileOpen(false)}
-                    className="text-xs uppercase tracking-wider transition-opacity hover:opacity-80"
-                    style={({ isActive }) => {
-                      const active = isActive && !safePath.startsWith("#");
-                      return {
-                        color: active
-                          ? APP_COLORS.secondary
-                          : APP_COLORS.textInverse,
-                        fontWeight: active ? "bold" : "600",
-                      };
-                    }}
-                  >
-                    {item.title}
-                  </NavLink>
+                  {item.isExternal ? (
+                    <a
+                      href={targetPath}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setIsMobileOpen(false)}
+                      className="text-xs uppercase tracking-wider transition-opacity hover:opacity-80 font-semibold"
+                      style={{ color: APP_COLORS.textInverse }}
+                    >
+                      {item.title}
+                    </a>
+                  ) : (
+                    <NavLink
+                      to={targetPath}
+                      end
+                      onClick={() => setIsMobileOpen(false)}
+                      className="text-xs uppercase tracking-wider transition-opacity hover:opacity-80"
+                      style={({ isActive }) => {
+                        const active = isActive && !targetPath.startsWith("#");
+                        return {
+                          color: active
+                            ? APP_COLORS.secondary
+                            : APP_COLORS.textInverse,
+                          fontWeight: active ? "bold" : "600",
+                        };
+                      }}
+                    >
+                      {item.title}
+                    </NavLink>
+                  )}
 
                   {hasSubMenu && (
                     <button
+                      type="button"
                       onClick={() => toggleMobileDropdown(item.id)}
                       className="p-1 focus:outline-none transition-transform hover:scale-110 cursor-pointer"
                       style={{ color: APP_COLORS.secondary }}
                       aria-label={`Toggle ${item.title} submenu`}
+                      aria-expanded={isSubMenuOpen}
                     >
                       <svg
                         className={`w-4 h-4 transform transition-transform duration-200 ${
@@ -327,24 +348,39 @@ export const Navbar = () => {
                 {hasSubMenu && isSubMenuOpen && (
                   <div className="pl-4 pb-2 space-y-1 bg-black/20 rounded my-1">
                     {item.subMenu.map((sub) => {
-                      const safeSubPath = resolveSafePath(sub);
+                      const subPath = sub.path || ROUTES.home;
+
+                      if (sub.isExternal) {
+                        return (
+                          <a
+                            key={sub.id}
+                            href={subPath}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setIsMobileOpen(false)}
+                            className="block py-1.5 text-[11px] uppercase tracking-wider transition-opacity hover:opacity-80"
+                            style={{ color: "rgba(255,255,255,0.7)" }}
+                          >
+                            {sub.title}
+                          </a>
+                        );
+                      }
 
                       return (
                         <NavLink
                           key={sub.id}
-                          to={safeSubPath}
+                          to={subPath}
                           end
                           onClick={(e) => {
                             setIsMobileOpen(false);
-                            if (safeSubPath === "#logout") {
+                            if (subPath === "#logout") {
                               e.preventDefault();
                               handleLogout();
                             }
                           }}
                           className="block py-1.5 text-[11px] uppercase tracking-wider transition-opacity hover:opacity-80"
                           style={({ isActive }) => {
-                            const active =
-                              isActive && !safeSubPath.startsWith("#");
+                            const active = isActive && !subPath.startsWith("#");
                             return {
                               color: active
                                 ? APP_COLORS.secondary

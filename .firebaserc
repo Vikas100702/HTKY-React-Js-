@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "htky-reat-js-project"
-  }
+  },
+  "targets": {
+    "htky-reat-js-project": {
+      "hosting": {
+        "htky": [
+          "htky-react-js-project"
+        ],
+        "hsky": [
+          "hsky-react-js-project"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
