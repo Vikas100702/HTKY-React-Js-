@@ -23,7 +23,7 @@
 //     MPI_GATEWAY_CONFIG,
 //     NMI_GATEWAY_CONFIG,
 // } from "../../../constants/apiConstants";
-// import { ENV_CONFIG } from "../../../config/envConfig";
+// import { ENV_CONFIG } from "@shared/config/envConfig";
 
 // const JQUERY_CDN_URL =
 //     "https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js";
@@ -348,7 +348,7 @@ import {
     MPI_GATEWAY_CONFIG,
     NMI_GATEWAY_CONFIG,
 } from "../../../constants/apiConstants";
-import { ENV_CONFIG } from "../../../config/envConfig";
+import { ENV_CONFIG } from "@shared/config/envConfig";
 
 const JQUERY_CDN_URL =
     "https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js";

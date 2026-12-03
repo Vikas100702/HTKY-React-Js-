@@ -25,7 +25,7 @@
 // import { usePaymentGateway } from "../../hooks/queries/Common/usePaymentGateway";
 // import { useCheckout } from "../../hooks/queries/Checkout/checkoutApi";
 // import { decodeBase64 } from "../../utils/base64";
-// import { ENV_CONFIG } from "../../config/envConfig";
+// import { ENV_CONFIG } from "@shared/config/envConfig";
 
 // /**
 //  * Required CSS rules read by BridgePay's `tokenPay.js` when `useStyles: false` is configured.
@@ -1013,7 +1013,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { usePaymentGateway } from "../../hooks/queries/Common/usePaymentGateway";
 import { useCheckout } from "../../hooks/queries/Checkout/checkoutApi";
 import { decodeBase64 } from "../../utils/base64";
-import { ENV_CONFIG } from "../../config/envConfig";
+import { ENV_CONFIG } from "@shared/config/envConfig";
 
 /**
  * Required CSS rules read by BridgePay's `tokenPay.js` when `useStyles: false` is configured.

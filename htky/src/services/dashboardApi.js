@@ -1,6 +1,6 @@
 import { apiClient } from "../api/client";
 import { ENDPOINTS } from "../constants/apiConstants";
-import { ENV_CONFIG } from "../config/envConfig";
+import { ENV_CONFIG } from "@shared/config/envConfig";
 
 const DEFAULT_CUSTOMER_CODE = "4213";
 

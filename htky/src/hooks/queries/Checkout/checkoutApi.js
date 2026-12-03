@@ -11,7 +11,7 @@
 
 // import { useMutation, useQueryClient } from '@tanstack/react-query';
 // import { apiClient } from '../../../api/client';
-// import { ENV_CONFIG } from '../../../config/envConfig';
+// import { ENV_CONFIG } from '@shared/config/envConfig';
 // import { ENDPOINTS } from '../../../constants/apiConstants';
 // import { useAuthStore } from '../../../store/useAuthStore';
 // import { useCartStore } from '../../../store/useCartStore';
@@ -540,7 +540,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
-import { ENV_CONFIG } from '../../../config/envConfig';
+import { ENV_CONFIG } from '@shared/config/envConfig';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { useCartStore } from '../../../store/useCartStore';

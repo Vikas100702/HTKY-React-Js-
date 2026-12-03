@@ -6,7 +6,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
-import { ENV_CONFIG } from '../../../config/envConfig';
+import { ENV_CONFIG } from '@shared/config/envConfig';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
 import { ROUTES } from '../../../constants/routes';
 import { useAuthStore } from '../../../store/useAuthStore';

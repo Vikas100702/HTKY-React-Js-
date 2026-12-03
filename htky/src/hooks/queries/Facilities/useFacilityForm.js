@@ -15,7 +15,7 @@ import {
     fetchFacilityShiftRules,
     fetchTempleClientInfo,
 } from "../../../services/facilityApi";
-import { ENV_CONFIG } from "../../../config/envConfig";
+import { ENV_CONFIG } from "@shared/config/envConfig";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { useGetDevoteeDetails } from "../Profile/useDevoteeProfile";
 import { useGetCumulativeAmount } from "../Dashboard/useDashboard";

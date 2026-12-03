@@ -1,5 +1,5 @@
 import { RecaptchaVerifier, signInWithPhoneNumber } from "firebase/auth";
-import { auth } from "../config/firebaseConfig";
+import { auth } from "@shared/config/firebaseConfig";
 
 let activeRecaptchaVerifier = null;
 

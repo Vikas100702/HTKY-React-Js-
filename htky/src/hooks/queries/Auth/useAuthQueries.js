@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
-import { ENV_CONFIG } from '../../../config/envConfig';
+import { ENV_CONFIG } from '@shared/config/envConfig';
 
 const AUTH_CONFIG = {
     productID: ENV_CONFIG?.PRODUCT_ID,

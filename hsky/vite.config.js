@@ -15,6 +15,9 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': resolve(__dirname, 'src'),
+        '@shared': resolve(__dirname, '../shared'),
+        'firebase/app': resolve(__dirname, 'node_modules/firebase/app'),
+        'firebase/auth': resolve(__dirname, 'node_modules/firebase/auth'),
       },
     },
     server: {

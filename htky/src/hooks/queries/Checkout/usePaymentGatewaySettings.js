@@ -8,7 +8,7 @@
 // import { useQuery } from '@tanstack/react-query';
 // import { apiClient } from '../../../api/client';
 // import { ENDPOINTS, MPI_GATEWAY_CONFIG } from '../../../constants/apiConstants';
-// import { ENV_CONFIG } from '../../../config/envConfig';
+// import { ENV_CONFIG } from '@shared/config/envConfig';
 
 // const resolveWebsiteGatewayConfig = (rawSettings) => {
 //     const defaultFallback = {
@@ -170,7 +170,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS, MPI_GATEWAY_CONFIG } from '../../../constants/apiConstants';
-import { ENV_CONFIG } from '../../../config/envConfig';
+import { ENV_CONFIG } from '@shared/config/envConfig';
 
 const resolveWebsiteGatewayConfig = (rawSettings) => {
     const defaultFallback = {

@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../../api/client';
 import { ENDPOINTS } from '../../../../constants/apiConstants';
 import { buildComponentConfigPayload } from '../../../../utils/apiPayloadBuilder';
-import { ENV_CONFIG } from '../../../../config/envConfig';
+import { ENV_CONFIG } from '@shared/config/envConfig';
 
 const PRODUCT_ID = ENV_CONFIG.PRODUCT_ID;
 const CLIENT_ID = ENV_CONFIG.CLIENT_ID;

@@ -5,7 +5,7 @@
  * Uses Object.freeze() for endpoint paths to prevent accidental runtime mutations.
  */
 
-import { ENV_CONFIG, MPI_PAYMENT_CONFIG, NMI_PAYMENT_CONFIG } from '../config/envConfig';
+import { ENV_CONFIG, MPI_PAYMENT_CONFIG, NMI_PAYMENT_CONFIG } from '../../../shared/config/envConfig';
 
 // Base URL for API calls
 export const BASE_URL = ENV_CONFIG.BASE_URL;

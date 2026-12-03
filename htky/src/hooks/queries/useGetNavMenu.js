@@ -123,7 +123,7 @@ import { apiClient } from "../../api/client";
 import { BASE_URL, ENDPOINTS } from "../../constants/apiConstants";
 import { ROUTES } from "../../constants/routes";
 import { buildComponentConfigPayload } from "../../utils/apiPayloadBuilder";
-import { APP_URLS } from "../../config/envConfig";
+import { APP_URLS } from "../../../../shared/config/envConfig";
 
 const EXTERNAL_SCHOOL_KEYS = new Set(["HINDU SCHOOL", "HSKY", "hinduSchool"]);
 

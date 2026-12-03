@@ -1,7 +1,7 @@
 import { useGeneralDonation } from "./hooks/useGeneralDonation";
 import { DonationSlotModal } from "./Components/DonationSlotModal";
 import { CommonCartFooter } from "../../components/shared/CommonCartFooter";
-import { ENV_CONFIG } from "../../config/envConfig";
+import { ENV_CONFIG } from "@shared/config/envConfig";
 import { APP_COLORS } from "../../constants/appColors";
 
 const IMAGE_BASE_URL = ENV_CONFIG.BASE_URL;

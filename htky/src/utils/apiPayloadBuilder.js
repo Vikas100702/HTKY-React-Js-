@@ -6,7 +6,7 @@
  * * Architectural Rule: Ensures fail-safe, predictable, and memory-safe network requests.
  */
 
-import { ENV_CONFIG } from '../config/envConfig';
+import { ENV_CONFIG } from '../../../shared/config/envConfig';
 
 /**
  * Builds the standard componentConfig payload for the Filter API.
