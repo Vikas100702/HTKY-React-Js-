@@ -1,0 +1,921 @@
+import { useState, useRef, useEffect, useMemo } from "react";
+import { Check } from "lucide-react";
+import { ENV_CONFIG } from "@shared/config/envConfig";
+import { useServicesStore } from "../../store/useServicesStore";
+import { useGetDieties } from "../../hooks/queries/Services/Book_Services/useGetDieties";
+import { useCartStore } from "../../store/useCartStore";
+import {
+  checkIsServiceGreyScale,
+  calculateAvailableDates,
+  getSelectedOccurrences,
+  formatSlashDate,
+} from "../../utils/serviceDateUtils";
+import {
+  fetchServiceAvailability,
+  fetchTithiDates,
+  IN_TEMPLE_CATEGORY,
+} from "../../hooks/queries/Services/Book_Services/useGetServices";
+import { ServiceDatePickerModal } from "../services/ServiceDatePickerModal";
+import { ServiceTimePickerModal } from "../services/ServiceTimePickerModal";
+import useRecurringCartStore from "../../store/useRecurringCartStore";
+
+const TITHI_KEYWORDS = Object.freeze([
+  "PRATIPADA",
+  "DWITIYA",
+  "TRITIYA",
+  "CHATURTHI",
+  "PANCHAMI",
+  "SHASHDI",
+  "SAPTAMI",
+  "ASHTAMI",
+  "NAVAMI",
+  "DASHAMI",
+  "EKADASHI",
+  "DWADASHI",
+  "TRAYODASHI",
+  "CHATURDASHI",
+  "PURNIMA",
+  "AMAVASYA",
+]);
+
+const FALLBACK_IMAGE =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240"><rect width="400" height="240" fill="%23fdf6ee"/><text x="50%" y="48%" font-family="serif" font-size="20" font-weight="bold" fill="%23900000" text-anchor="middle">HTKY TEMPLE</text><text x="50%" y="62%" font-family="sans-serif" font-size="12" fill="%23854d0e" text-anchor="middle">Temple Service</text></svg>';
+
+const resolveMediaUrl = (rawPath) => {
+  if (!rawPath || typeof rawPath !== "string" || !rawPath.trim()) return "";
+  const trimmed = rawPath.trim();
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("blob:")
+  ) {
+    return trimmed;
+  }
+  const base = String(ENV_CONFIG?.BASE_URL || "").replace(/\/+$/, "");
+  const cleanPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  return base ? `${base}${cleanPath}` : cleanPath;
+};
+
+export const UniversalServiceRow = ({
+  service,
+  currencySymbol = "$",
+  facilityControl = null,
+}) => {
+  const serviceKey = service.id;
+  const isFacilityMode = Boolean(facilityControl);
+  const isGrey = isFacilityMode
+    ? Boolean(facilityControl.isBlocked)
+    : checkIsServiceGreyScale(service);
+  const abortControllerRef = useRef(null);
+  const isMountedRef = useRef(true);
+
+  const resolvedCategoryRaw = String(
+    service.serviceCategoryTypes || service.rawItem?.serviceCategoryTypes || "",
+  ).toUpperCase();
+  const resolvedServiceTypeRaw = String(
+    service.serviceTypes || service.rawItem?.serviceTypes || "",
+  ).toUpperCase();
+
+  const isDonationItem =
+    !isFacilityMode &&
+    (resolvedCategoryRaw.includes("DONATION") ||
+      resolvedServiceTypeRaw.includes("DONATION"));
+  const isRecurringDonation =
+    !isFacilityMode &&
+    (resolvedServiceTypeRaw.includes("RECURRING") ||
+      resolvedCategoryRaw.includes("RECURRING"));
+
+  const globalInsertItem = useCartStore(
+    (state) => state.insertItem || state.addItem || state.upsertItem,
+  );
+  const globalRemoveItem = useCartStore((state) => state.removeItem);
+  const globalUpdateQuantity = useCartStore((state) => state.updateQuantity);
+  const globalCartItems = useCartStore((state) => state.items || []);
+
+  const recurringInsertItem = useRecurringCartStore(
+    (state) => state.insertItem || state.addItem,
+  );
+  const recurringRemoveItem = useRecurringCartStore(
+    (state) => state.removeItem,
+  );
+  const recurringCartItems = useRecurringCartStore(
+    (state) => state.items || [],
+  );
+
+  const insertItem = isRecurringDonation
+    ? recurringInsertItem
+    : globalInsertItem;
+  const removeItemFromCart = isRecurringDonation
+    ? recurringRemoveItem
+    : globalRemoveItem;
+  const updateQuantityInCart = isRecurringDonation
+    ? () => {}
+    : globalUpdateQuantity;
+  const cartItems = isRecurringDonation ? recurringCartItems : globalCartItems;
+
+  const showQtyCounter = isFacilityMode
+    ? !isGrey && Boolean(service.qtyCounterEnabled)
+    : !isDonationItem && Boolean(service.qtyCounterEnabled);
+
+  const isCheckedInCart = isFacilityMode
+    ? Boolean(facilityControl.isChecked)
+    : cartItems.some((item) => (item.id || item._id) === serviceKey);
+
+  // Master Diety list from API
+  const { data: masterDieties = [], isLoading: isDietiesLoading } =
+    useGetDieties();
+
+  // Zustand State Selectors
+  const categoryQuantitiesMap = useServicesStore(
+    (state) => state.categoryQuantitiesMap,
+  );
+  const selectedDatesMap = useServicesStore((state) => state.selectedDatesMap);
+  const selectedTimeMap = useServicesStore((state) => state.selectedTimeMap);
+  const selectedDietyMap = useServicesStore(
+    (state) => state.selectedDietyMap || {},
+  );
+  const activeModal = useServicesStore((state) => state.activeModal);
+  const activeModalServiceId = useServicesStore(
+    (state) => state.activeModalServiceId,
+  );
+  const customAmountMap = useServicesStore((state) => state.customAmountMap);
+  const updateCustomAmount = useServicesStore(
+    (state) => state.updateCustomAmount,
+  );
+
+  const parsedServiceAmount = isFacilityMode
+    ? isGrey
+      ? 0
+      : Number(facilityControl.unitPrice ?? service.amount ?? 0) || 0
+    : parseFloat(
+        String(service?.amount ?? service?.serviceAmount ?? "0").replace(
+          /[^0-9.]/g,
+          "",
+        ),
+      ) || 0;
+  const isCustomAmount = !isFacilityMode && parsedServiceAmount <= 0;
+
+  // Zustand Store Actions
+  const toggleCheckbox = useServicesStore((state) => state.toggleCheckbox);
+  const incrementQuantity = useServicesStore(
+    (state) => state.incrementQuantity,
+  );
+  const decrementQuantity = useServicesStore(
+    (state) => state.decrementQuantity,
+  );
+  const updateSelectedDates = useServicesStore(
+    (state) => state.updateSelectedDates,
+  );
+  const updateSelectedTime = useServicesStore(
+    (state) => state.updateSelectedTime,
+  );
+  const updateSelectedDiety = useServicesStore(
+    (state) => state.updateSelectedDiety,
+  );
+  const clearServiceSelection = useServicesStore(
+    (state) => state.clearServiceSelection,
+  );
+
+  const openModal = useServicesStore((state) => state.openModal);
+  const closeModal = useServicesStore((state) => state.closeModal);
+  const showToast = useServicesStore((state) => state.showToast);
+
+  const cartItem = cartItems.find(
+    (item) => (item.id || item._id) === serviceKey,
+  );
+  const quantity = isFacilityMode
+    ? Number(facilityControl.quantity) || 1
+    : cartItem
+      ? Number(cartItem.quantity) || 1
+      : categoryQuantitiesMap[serviceKey] || 1;
+  const selectedDates = selectedDatesMap[serviceKey] || [];
+  const selectedTime = selectedTimeMap[serviceKey] || "";
+  const selectedDiety = selectedDietyMap[serviceKey] || "";
+
+  const [availableDatesList, setAvailableDatesList] = useState([]);
+  const [availabilityMap, setAvailabilityMap] = useState({});
+  const [isSlotLoading, setIsSlotLoading] = useState(false);
+  const [failedImageSrc, setFailedImageSrc] = useState("");
+
+  const rawImageCandidate =
+    service.imageUrl ||
+    service.image ||
+    service.Image ||
+    service.rawItem?.Image ||
+    service.rawItem?.image ||
+    "";
+
+  const resolvedImageSrc = useMemo(
+    () => resolveMediaUrl(rawImageCandidate),
+    [rawImageCandidate],
+  );
+
+  const isDTVisible = !isFacilityMode && Boolean(service?.isDTVisible);
+  const isTimeVisible = !isFacilityMode && Boolean(service?.isTimeVisible);
+  const isDietyDropdownVisible =
+    !isFacilityMode && Boolean(service?.isDietySelected);
+
+  // Compute Diety Dropdown Options
+  const dietyOptions = useMemo(() => {
+    if (!isDietyDropdownVisible) return [];
+
+    const rawDiety = service?.dietyName;
+    if (typeof rawDiety === "string" && rawDiety.trim().length > 0) {
+      return rawDiety
+        .split(/[,&]/)
+        .map((d) => d.trim())
+        .filter(Boolean);
+    }
+
+    if (Array.isArray(rawDiety) && rawDiety.length > 0) {
+      return rawDiety.map((d) => String(d).trim()).filter(Boolean);
+    }
+
+    return masterDieties
+      .map((d) => (typeof d === "string" ? d : d?.name || d?.refDataName || ""))
+      .map((name) => String(name).trim())
+      .filter(Boolean);
+  }, [isDietyDropdownVisible, service?.dietyName, masterDieties]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (abortControllerRef.current) abortControllerRef.current.abort();
+    };
+  }, []);
+
+  const handleDateTap = async () => {
+    if (abortControllerRef.current) abortControllerRef.current.abort();
+    abortControllerRef.current = new AbortController();
+    const signal = abortControllerRef.current.signal;
+
+    try {
+      setIsSlotLoading(true);
+      let slotsMap = {};
+
+      if (service.bookingLimitPerDay > 0) {
+        slotsMap = await fetchServiceAvailability(
+          {
+            serviceSetup: service.title,
+            startDate: service.startDate || "",
+            endDate: service.endDate || "",
+            serviceTypes: service.serviceTypes || IN_TEMPLE_CATEGORY,
+          },
+          signal,
+        );
+        if (isMountedRef.current) setAvailabilityMap(slotsMap);
+      }
+
+      const dayTypesUpper = (service.dayTypes || "").toUpperCase();
+      const matchedTithi = TITHI_KEYWORDS.find((t) =>
+        dayTypesUpper.includes(t),
+      );
+
+      let dates = [];
+      if (matchedTithi) {
+        dates = await fetchTithiDates(matchedTithi, signal);
+      } else {
+        dates = calculateAvailableDates({
+          dayTypes: service.dayTypes,
+          startDate: service.startDate,
+          endDate: service.endDate,
+          bookingLimitPerDay: service.bookingLimitPerDay,
+          holdingDates: service.holdingDates,
+          availabilityMap: slotsMap,
+        });
+      }
+
+      if (isMountedRef.current) {
+        setAvailableDatesList(dates);
+        openModal("DATE_PICKER", serviceKey);
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError" && err?.name !== "CanceledError") {
+        showToast("Unable to load booking slots. Please try again.", "error");
+      }
+    } finally {
+      if (isMountedRef.current) setIsSlotLoading(false);
+    }
+  };
+
+  const handleTimeTap = () => {
+    if (isDTVisible && selectedDates.length === 0) {
+      showToast("Please select a date before choosing a time.", "warning");
+      return;
+    }
+    openModal("TIME_PICKER", serviceKey);
+  };
+
+  const handleCheckboxChange = (e) => {
+    if (isFacilityMode) {
+      if (!isGrey && typeof facilityControl.onToggleSelect === "function") {
+        facilityControl.onToggleSelect();
+      }
+      return;
+    }
+
+    const checked = e.target.checked;
+
+    if (checked) {
+      if (isDietyDropdownVisible && !selectedDiety) {
+        showToast("Please select a diety from the dropdown.", "warning");
+        return;
+      }
+
+      if (isDTVisible && selectedDates.length === 0) {
+        showToast(
+          "Please select a date to proceed with this service.",
+          "warning",
+        );
+        return;
+      }
+
+      const rawInputAmt =
+        customAmountMap[serviceKey] !== undefined
+          ? customAmountMap[serviceKey]
+          : cartItem?.amount || 0;
+      const finalPrice =
+        parsedServiceAmount > 0
+          ? parsedServiceAmount
+          : parseFloat(rawInputAmt || 0);
+
+      if (isCustomAmount && (!Number.isFinite(finalPrice) || finalPrice <= 0)) {
+        showToast(
+          "Please enter a valid offering amount before selecting this item.",
+          "warning",
+        );
+        return;
+      }
+
+      const resolvedCategoryType =
+        service.serviceCategoryTypes ||
+        service.rawItem?.serviceCategoryTypes ||
+        "IN-TEMPLE";
+      const upperCat = String(resolvedCategoryType).toUpperCase();
+      const isSponsorshipItem = upperCat.includes("SPONSOR");
+      const isEventItem = upperCat.includes("EVENT");
+
+      const resolvedDisplayCategory = isSponsorshipItem
+        ? "SPONSORSHIP"
+        : isDonationItem
+          ? String(service.serviceTypes || "RECURRING DONATIONS").toUpperCase()
+          : isEventItem
+            ? "EVENT"
+            : "SERVICE";
+
+      const resolvedItemType = isSponsorshipItem
+        ? "SPONSORSHIP"
+        : isDonationItem
+          ? "DONATION"
+          : isEventItem
+            ? "EVENT"
+            : "SERVICE";
+
+      const cartPayload = {
+        id: service.id,
+        title: service.title,
+        refDataName: service.title,
+        amount: finalPrice,
+        quantity: isDonationItem ? 0 : quantity || 1,
+        qtyCounterEnabled: isDonationItem
+          ? false
+          : Boolean(service.qtyCounterEnabled),
+        image: resolvedImageSrc || service.imageUrl || "",
+        category: resolvedDisplayCategory,
+        itemType: resolvedItemType,
+        serviceCategoryTypes: resolvedCategoryType,
+        serviceTypes:
+          service.serviceTypes || service.rawItem?.serviceTypes || "",
+        bookingType: service.bookingType || service.rawItem?.bookingType || "",
+        dayTypes: service?.dayTypes || service.rawItem?.dayTypes || "",
+        selectedDates: selectedDates || [],
+        selectedTime: selectedTime || "",
+        selectedDiety: selectedDiety || "",
+        includeSankalpam:
+          service.includeSankalpam || service.rawItem?.includeSankalpam || "",
+        rawItem: service.rawItem || service,
+      };
+
+      if (typeof insertItem === "function") {
+        insertItem(cartPayload);
+      }
+    } else {
+      if (typeof removeItemFromCart === "function") {
+        removeItemFromCart(serviceKey);
+      }
+      clearServiceSelection(serviceKey);
+      return;
+    }
+
+    toggleCheckbox(service, checked);
+  };
+
+  const handleQuantityIncrease = () => {
+    if (isFacilityMode) {
+      if (!isGrey && typeof facilityControl.onIncreaseQty === "function") {
+        facilityControl.onIncreaseQty();
+      }
+      return;
+    }
+
+    const nextQty = quantity + 1;
+    incrementQuantity(serviceKey);
+    if (isCheckedInCart && typeof updateQuantityInCart === "function") {
+      updateQuantityInCart(serviceKey, nextQty);
+    }
+  };
+
+  const handleQuantityDecrease = () => {
+    if (isFacilityMode) {
+      if (!isGrey && typeof facilityControl.onDecreaseQty === "function") {
+        facilityControl.onDecreaseQty();
+      }
+      return;
+    }
+
+    const nextQty = Math.max(1, quantity - 1);
+    decrementQuantity(serviceKey);
+    if (isCheckedInCart && typeof updateQuantityInCart === "function") {
+      updateQuantityInCart(serviceKey, nextQty);
+    }
+  };
+
+  const isDatePickerOpen =
+    !isFacilityMode &&
+    activeModal === "DATE_PICKER" &&
+    activeModalServiceId === serviceKey;
+  const isTimePickerOpen =
+    !isFacilityMode &&
+    activeModal === "TIME_PICKER" &&
+    activeModalServiceId === serviceKey;
+
+  const displayAmount = isFacilityMode
+    ? parsedServiceAmount * quantity
+    : parsedServiceAmount;
+
+  const showFacilityTimeRange =
+    isFacilityMode &&
+    !isGrey &&
+    Boolean(facilityControl.isDTVisible) &&
+    Boolean(facilityControl.selectedTierKey);
+
+  const dateButtonLabel = isSlotLoading
+    ? "Checking..."
+    : selectedDates.length === 1
+      ? formatSlashDate(selectedDates[0])
+      : selectedDates.length > 1
+        ? `${formatSlashDate(selectedDates[0])} - ${formatSlashDate(
+            selectedDates[selectedDates.length - 1],
+          )}`
+        : "Choose Date";
+
+  const activeImageSrc =
+    resolvedImageSrc && failedImageSrc !== resolvedImageSrc
+      ? resolvedImageSrc
+      : FALLBACK_IMAGE;
+
+  return (
+    <div
+      className={`group relative rounded-2xl border transition-shadow duration-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 p-3 sm:p-3.5 pl-5 sm:pl-6 ${
+        isGrey
+          ? "opacity-60 grayscale pointer-events-none select-none border-stone-200 bg-stone-100/80"
+          : isCheckedInCart
+            ? "bg-gradient-to-r from-[#FFF8EB] via-white to-[#FFF8EB] border-amber-500 ring-2 ring-amber-400/35 shadow-[0_8px_22px_-8px_rgba(144,0,0,0.2)]"
+            : "bg-gradient-to-r from-[#FFFDF9] via-white to-[#FFFBF2] border-amber-900/15 shadow-[0_3px_14px_-5px_rgba(126,0,0,0.09)] hover:border-amber-500/60 hover:shadow-[0_10px_24px_-8px_rgba(126,0,0,0.16)]"
+      }`}
+    >
+      {/* Signature Heritage Maroon & Saffron Left Accent Spine */}
+      <span
+        aria-hidden="true"
+        className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl transition-colors duration-200 ${
+          isGrey
+            ? "bg-stone-300"
+            : isCheckedInCart
+              ? "bg-gradient-to-b from-[#900000] via-amber-500 to-[#900000]"
+              : "bg-gradient-to-b from-[#900000]/80 to-amber-500/70 group-hover:from-[#900000] group-hover:to-amber-500"
+        }`}
+      />
+
+      {/* Left Zone: Framed Ritual Thumbnail + Single-Line Title & Description */}
+      <div className="flex items-center gap-3.5 flex-1 min-w-0">
+        <div className="relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-xl bg-amber-50 p-0.5 overflow-hidden border border-amber-400/50 shadow-xs">
+          <img
+            src={activeImageSrc}
+            alt={service.title}
+            loading="lazy"
+            onError={() => {
+              if (resolvedImageSrc) {
+                setFailedImageSrc(resolvedImageSrc);
+              }
+            }}
+            className="w-full h-full rounded-[10px] object-cover object-center transition-transform duration-300 group-hover:scale-105"
+          />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0">
+            <h3
+              title={service.title}
+              className="font-serif font-bold text-[#900000] text-base sm:text-[17px] leading-snug truncate"
+            >
+              {service.title}
+            </h3>
+
+            {service.dayTypes && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 shrink-0 whitespace-nowrap">
+                <span className="text-amber-500" aria-hidden="true">
+                  •
+                </span>
+                <span>{service.dayTypes}</span>
+              </span>
+            )}
+
+            {isFacilityMode && isGrey && (
+              <span className="bg-stone-800/90 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0">
+                Not Available
+              </span>
+            )}
+
+            {isFacilityMode &&
+              !isGrey &&
+              Number(facilityControl.isAvailableCode) === 3 && (
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold shadow-xs shrink-0 ${
+                    Number(facilityControl.availableCount) > 0
+                      ? "bg-emerald-600 text-white"
+                      : "bg-red-600 text-white"
+                  }`}
+                >
+                  Avl. {Number(facilityControl.availableCount) || 0}
+                </span>
+              )}
+          </div>
+
+          {service.description && (
+            <p
+              title={service.description}
+              className="mt-0.5 text-xs text-stone-600 leading-normal truncate"
+            >
+              {service.description}
+            </p>
+          )}
+
+          {isFacilityMode && isGrey && facilityControl.availabilityMessage && (
+            <p className="mt-1 text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-0.5 truncate">
+              {facilityControl.availabilityMessage}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Middle Action Strip: Conditional Slot Pickers & Modifiers */}
+      <div className="flex flex-wrap lg:flex-nowrap items-center justify-start lg:justify-end gap-2.5 shrink-0">
+        {/* Facility Tier (`Select Type`) Dropdown */}
+        {isFacilityMode &&
+          !isGrey &&
+          Array.isArray(facilityControl.priceTypes) &&
+          facilityControl.priceTypes.length > 0 && (
+            <select
+              value={facilityControl.selectedTierKey || ""}
+              onChange={(e) => facilityControl.onSelectTier?.(e.target.value)}
+              aria-label="Select Duration Type"
+              className="h-9 bg-[#FAF6F0] border border-amber-900/15 rounded-xl px-3 text-xs font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#900000]/20 focus:border-[#900000] cursor-pointer"
+            >
+              <option value="" disabled>
+                Select Type
+              </option>
+              {facilityControl.priceTypes.map((tier) => (
+                <option key={tier.key} value={tier.key}>
+                  {tier.key} ({currencySymbol}
+                  {tier.value})
+                </option>
+              ))}
+            </select>
+          )}
+
+        {/* Facility Shift Time (`From` / `To`) */}
+        {showFacilityTimeRange && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 border border-amber-200 px-2 py-1 rounded">
+              {facilityControl.isShiftLocked
+                ? `${facilityControl.selectedTierKey} Shift`
+                : facilityControl.minHours > 0 &&
+                    facilityControl.maxHours > facilityControl.minHours
+                  ? `Min ${facilityControl.minHours}h – Max ${facilityControl.maxHours}h`
+                  : facilityControl.minHours > 0
+                    ? `Duration: ${facilityControl.minHours} hr${
+                        facilityControl.minHours > 1 ? "s" : ""
+                      }`
+                    : "Rental Timing"}
+            </span>
+
+            <input
+              type="time"
+              readOnly
+              disabled
+              aria-readonly="true"
+              aria-label="From Time"
+              title="Change Event Time in Step 1 (Event Details)"
+              value={facilityControl.startTime || ""}
+              className="h-9 border border-gray-200 rounded-xl px-2 text-xs font-semibold outline-none bg-stone-100 text-stone-600 cursor-not-allowed"
+            />
+
+            {!facilityControl.isShiftLocked &&
+            Array.isArray(facilityControl.endTimeSlots) &&
+            facilityControl.endTimeSlots.length > 1 ? (
+              <select
+                aria-label="To Time"
+                value={facilityControl.endTime || ""}
+                onChange={(e) =>
+                  facilityControl.onChangeTime?.("endTime", e.target.value)
+                }
+                className="h-9 bg-[#FAF6F0] border border-amber-900/15 rounded-xl px-2 text-xs font-semibold text-gray-800 outline-none focus:border-[#900000] cursor-pointer"
+              >
+                {facilityControl.endTimeSlots.map((slot) => (
+                  <option key={slot.value24} value={slot.value24}>
+                    {slot.label12}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="time"
+                aria-label="To Time"
+                disabled={
+                  Boolean(facilityControl.isShiftLocked) ||
+                  (facilityControl.minHours > 0 &&
+                    facilityControl.minHours === facilityControl.maxHours)
+                }
+                value={facilityControl.endTime || ""}
+                onChange={(e) =>
+                  facilityControl.onChangeTime?.("endTime", e.target.value)
+                }
+                className={`h-9 border border-gray-200 rounded-xl px-2 text-xs font-semibold outline-none ${
+                  facilityControl.isShiftLocked ||
+                  (facilityControl.minHours > 0 &&
+                    facilityControl.minHours === facilityControl.maxHours)
+                    ? "bg-stone-100 text-stone-600 cursor-not-allowed"
+                    : "bg-[#FAF6F0] text-gray-800 focus:border-[#900000]"
+                }`}
+              />
+            )}
+          </div>
+        )}
+
+        {/* Facility Shift Overlap / Temple Hours Error */}
+        {isFacilityMode && !isGrey && facilityControl.timeError && (
+          <p className="text-[11px] font-semibold text-red-600">
+            {facilityControl.timeError}
+          </p>
+        )}
+
+        {/* Diety Dropdown */}
+        {isDietyDropdownVisible && (
+          <select
+            value={selectedDiety}
+            onChange={(e) => updateSelectedDiety(serviceKey, e.target.value)}
+            disabled={isDietiesLoading}
+            aria-label="Select Diety"
+            className={`h-9 min-w-[148px] rounded-xl border px-3 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[#900000]/20 focus:border-[#900000] cursor-pointer ${
+              selectedDiety
+                ? "bg-amber-50/80 border-amber-400/70 text-[#900000]"
+                : "bg-[#FAF6F0] border-amber-900/15 text-gray-800 hover:border-amber-400"
+            }`}
+          >
+            <option value="">--select diety--</option>
+            {dietyOptions.map((name, i) => (
+              <option key={`${name}-${i}`} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        {/* Date Selector Trigger */}
+        {isDTVisible && (
+          <button
+            type="button"
+            disabled={isSlotLoading}
+            onClick={handleDateTap}
+            title={
+              selectedDates.length > 0 ? "Click to change date" : "Choose Date"
+            }
+            className={`h-9 px-3 rounded-xl border text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
+              selectedDates.length > 0
+                ? "bg-amber-50/80 border-amber-400/70 text-[#900000]"
+                : "bg-[#FAF6F0] border-amber-900/15 text-gray-700 hover:bg-amber-50 hover:border-amber-400"
+            }`}
+          >
+            <svg
+              className="w-3.5 h-3.5 text-[#900000] shrink-0"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+            <span>{dateButtonLabel}</span>
+          </button>
+        )}
+
+        {/* Time Selector Trigger */}
+        {isTimeVisible && (
+          <button
+            type="button"
+            onClick={handleTimeTap}
+            title={selectedTime ? "Click to change time" : "Choose Time"}
+            className={`h-9 px-3 rounded-xl border text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              selectedTime
+                ? "bg-amber-50/80 border-amber-400/70 text-[#900000]"
+                : "bg-[#FAF6F0] border-amber-900/15 text-gray-700 hover:bg-amber-50 hover:border-amber-400"
+            }`}
+          >
+            <svg
+              className="w-3.5 h-3.5 text-[#900000] shrink-0"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+            <span>{selectedTime || "Choose Time"}</span>
+          </button>
+        )}
+
+        {/* Custom Amount Input Box */}
+        {isCustomAmount && (
+          <div className="relative">
+            <span className="absolute left-3 top-2.5 text-xs font-bold text-amber-700">
+              {currencySymbol}
+            </span>
+            <input
+              type="number"
+              min="1"
+              step="any"
+              aria-label={`Offering Amount (${currencySymbol})`}
+              value={
+                customAmountMap[serviceKey] !== undefined
+                  ? customAmountMap[serviceKey]
+                  : isCheckedInCart && cartItem?.amount > 0
+                    ? String(cartItem.amount)
+                    : ""
+              }
+              onChange={(e) => {
+                const nextVal = e.target.value;
+                updateCustomAmount(serviceKey, nextVal);
+                const parsedNext = parseFloat(nextVal);
+                if (
+                  isCheckedInCart &&
+                  Number.isFinite(parsedNext) &&
+                  parsedNext > 0 &&
+                  typeof insertItem === "function"
+                ) {
+                  insertItem({
+                    ...cartItem,
+                    id: serviceKey,
+                    amount: parsedNext,
+                  });
+                }
+              }}
+              placeholder="Enter custom amount"
+              className="h-9 w-40 pl-7 pr-3 text-xs font-semibold text-gray-800 bg-[#FAF6F0] border border-amber-900/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#900000]/25 focus:border-[#900000] focus:bg-white transition-all"
+            />
+          </div>
+        )}
+
+        {/* Quantity Stepper */}
+        {showQtyCounter && (
+          <div className="h-9 inline-flex items-center border border-amber-900/15 rounded-xl bg-[#FAF6F0] overflow-hidden shadow-2xs">
+            <button
+              type="button"
+              onClick={handleQuantityDecrease}
+              aria-label="Decrease quantity"
+              className="h-full px-2.5 text-xs font-bold text-[#900000] hover:bg-amber-100/70 transition-colors cursor-pointer"
+            >
+              −
+            </button>
+            <span className="px-3 h-full flex items-center text-xs font-extrabold text-gray-900 bg-white border-x border-amber-900/10">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={handleQuantityIncrease}
+              aria-label="Increase quantity"
+              className="h-full px-2.5 text-xs font-bold text-[#900000] hover:bg-amber-100/70 transition-colors cursor-pointer"
+            >
+              +
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Right Selection Zone: Warm Saffron-Gold / Maroon Price Pill + Custom Maroon Checkbox */}
+      <div className="shrink-0 flex items-center justify-between lg:justify-end gap-3.5 pt-2.5 lg:pt-0 lg:pl-3.5 border-t lg:border-t-0 lg:border-l border-amber-900/10">
+        {isCustomAmount ? (
+          <span className="inline-block bg-amber-100/90 text-amber-900 border border-amber-300 text-[11px] font-bold px-3 py-1 rounded-full uppercase tracking-wider whitespace-nowrap">
+            Flexible Amount
+          </span>
+        ) : (
+          <span
+            className={`inline-flex items-center justify-center min-w-[74px] text-xs font-extrabold px-3 py-1 rounded-full shadow-2xs whitespace-nowrap border ${
+              isGrey
+                ? "bg-stone-500 text-white border-stone-500"
+                : isCheckedInCart
+                  ? "bg-[#900000] text-amber-200 border-amber-400/60"
+                  : "bg-[#FEF3C7] text-[#900000] border-amber-400/70"
+            }`}
+          >
+            {currencySymbol}
+            {displayAmount.toFixed(2)}
+          </span>
+        )}
+
+        {isFacilityMode && isGrey ? (
+          <span
+            title={facilityControl.availabilityMessage || "Not Available"}
+            className="w-6 h-6 rounded-full border-2 border-red-400 text-red-500 flex items-center justify-center text-xs font-extrabold"
+            aria-label="Unavailable"
+          >
+            ✕
+          </span>
+        ) : (
+          <label
+            className={`relative inline-flex items-center justify-center ${
+              isGrey || (isFacilityMode && facilityControl.isCheckboxDisabled)
+                ? "cursor-not-allowed opacity-50"
+                : "cursor-pointer"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={isCheckedInCart}
+              disabled={Boolean(
+                isGrey ||
+                (isFacilityMode && facilityControl.isCheckboxDisabled),
+              )}
+              onChange={handleCheckboxChange}
+              aria-label={`Select ${service.title}`}
+              className="peer sr-only"
+            />
+            <span
+              className={`w-6 h-6 rounded-lg border-2 flex items-center justify-center transition-all duration-150 ${
+                isCheckedInCart
+                  ? "bg-[#900000] border-[#900000] text-amber-200 shadow-xs scale-105"
+                  : "bg-white border-[#900000]/45 peer-hover:border-[#900000] peer-hover:bg-amber-50/70"
+              }`}
+            >
+              {isCheckedInCart && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+            </span>
+          </label>
+        )}
+      </div>
+
+      {/* Date Picker Modal */}
+      {!isFacilityMode && (
+        <ServiceDatePickerModal
+          isOpen={isDatePickerOpen}
+          onClose={closeModal}
+          serviceTitle={service.title}
+          availableDates={availableDatesList}
+          bookingLimitPerDay={service.bookingLimitPerDay}
+          availabilityMap={availabilityMap}
+          serviceOccurrencesNo={service.serviceOccurrencesNo}
+          onSelectDate={(userSelectedDate) => {
+            const finalDates = getSelectedOccurrences(
+              userSelectedDate,
+              service.serviceOccurrencesNo,
+              availableDatesList,
+            );
+            updateSelectedDates(serviceKey, finalDates);
+            closeModal();
+          }}
+        />
+      )}
+
+      {/* Time Picker Modal */}
+      {!isFacilityMode && (
+        <ServiceTimePickerModal
+          isOpen={isTimePickerOpen}
+          onClose={closeModal}
+          selectedDate={selectedDates[0]}
+          onSelectTime={(timeStr) => {
+            updateSelectedTime(serviceKey, timeStr);
+            closeModal();
+          }}
+        />
+      )}
+    </div>
+  );
+};
