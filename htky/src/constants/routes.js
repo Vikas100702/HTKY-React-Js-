@@ -75,6 +75,15 @@ export const ROUTES = Object.freeze({
     gallery: "/gallery",
     galleryDetail: "/gallery/:albumSlug/:albumId",
 
+    // ================= Policy =================
+    privacyPolicy: "/privacy-policy",
+    termsOfUse: "/terms-of-use",
+    security: "/security",
+    copyright: "/copyright",
+
+    // ================= CONTACT =================
+    contactUs: "/contact-us",
+
     // ================= LEGACY ALIASES & FALLBACK =================
     legacyDashboard: "/dashboard",
     legacyProfile: "/profile",
