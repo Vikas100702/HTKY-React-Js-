@@ -1,26 +1,29 @@
 import { useQuery } from '@tanstack/react-query';
 import { ROUTES } from '../../../constants/routes';
+import donationsImg from '../../../assets/donations.jpg';
+import sponsorshipImg from '../../../assets/sponsorship.png';
+import membershipImg from '../../../assets/membership.png';
 
 const MOCK_API_RESPONSE = {
     data: [
         {
             _id: "don_01",
             refDataName: "Donations",
-            imageUrl: "/src/assets/donations.jpg",
+            imageUrl: donationsImg,
             targetPath: `${ROUTES.generalDonations}`,
             status: "ACTIVE"
         },
         {
             _id: "don_02",
             refDataName: "Sponsorship",
-            imageUrl: "/src/assets/sponsorship.png",
+            imageUrl: sponsorshipImg,
             targetPath: `${ROUTES.sponsorships}`,
             status: "ACTIVE"
         },
         {
             _id: "don_03",
             refDataName: "Membership",
-            imageUrl: "/src/assets/membership.png",
+            imageUrl: membershipImg,
             targetPath: `${ROUTES.membership}`,
             status: "ACTIVE"
         }
