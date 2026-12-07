@@ -1,13 +1,3 @@
-/**
- * @file htky/src/components/layout/Footer/Footer.jsx
- * @description Compact, responsive Deep Velvet Maroon Footer for HTKY.
- * Keeps mobile and tablet viewports (~420–480px tall, true footer height rather
- * than a full-screen page) by pairing Brand + Contact CTA on a single top row,
- * placing Explore Links and Visit & Contact side-by-side (`grid-cols-2`), and
- * trimming redundant filler text on smaller viewports while preserving the full
- * desktop layout and all API/data contracts.
- */
-
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   MapPin,
@@ -25,10 +15,8 @@ import {
 import { APP_COLORS } from "../../../constants/appColors";
 import { APP_STRINGS } from "../../../constants/appStrings";
 import { APP_FONTS } from "../../../constants/appTheme";
+import { ROUTES } from "../../../constants/routes";
 
-/**
- * Pure display helper: formats 10-digit US phone numbers as (XXX) XXX-XXXX.
- */
 const formatDisplayPhone = (rawPhone = "") => {
   const digits = String(rawPhone || "").replace(/\D/g, "");
   const ten =
@@ -108,8 +96,7 @@ export const Footer = () => {
   const aboutUsLinks =
     footerData.aboutUsLinks || FOOTER_STATIC_DATA.aboutUsLinks;
   const policyLinks = footerData.policyLinks || FOOTER_STATIC_DATA.policyLinks;
-  const contactUsPath =
-    footerData.contactUsPath || FOOTER_STATIC_DATA.contactUsPath;
+  const contactUsPath = ROUTES.contactUs;
 
   const cleanAddress = formatCleanAddress(footerData.address);
   const formattedPhone = formatDisplayPhone(footerData.phone);
