@@ -1,39 +1,109 @@
 import { useGetFooterSettings } from "../../../hooks/queries/Footer/useGetFooterSettings";
 import { APP_COLORS } from "../../../constants/appColors";
+import { APP_FONTS } from "../../../constants/appTheme";
 
 export const PrivacyPolicy = () => {
-  const { data: footerData, isLoading } = useGetFooterSettings();
+  const {
+    data: footerData,
+    isLoading,
+    isError,
+    refetch,
+  } = useGetFooterSettings();
 
-  // Skeleton loader for smooth UX
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-12 animate-pulse min-h-[50vh]">
-        <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
-        <div className="h-4 bg-gray-200 rounded w-full mb-3"></div>
-        <div className="h-4 bg-gray-200 rounded w-full mb-3"></div>
-        <div className="h-4 bg-gray-200 rounded w-3/4"></div>
-      </div>
+      <section
+        aria-busy="true"
+        aria-label="Loading Privacy Policy"
+        className="w-full min-h-[60vh] bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] py-10 sm:py-14 px-4 sm:px-6 lg:px-8"
+      >
+        <div className="max-w-4xl mx-auto rounded-2xl border border-amber-200/80 bg-white/90 p-6 sm:p-10 shadow-sm animate-pulse">
+          <div className="h-8 bg-amber-100/70 rounded-lg w-52 mb-3" />
+          <div className="h-1 bg-amber-200/70 rounded w-24 mb-8" />
+          <div className="space-y-3">
+            <div className="h-4 bg-stone-200/80 rounded w-full" />
+            <div className="h-4 bg-stone-200/80 rounded w-11/12" />
+            <div className="h-4 bg-stone-200/80 rounded w-full" />
+            <div className="h-4 bg-stone-200/80 rounded w-4/5" />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (isError) {
+    return (
+      <section
+        aria-label="Privacy Policy Error"
+        className="w-full min-h-[50vh] bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] py-12 px-4 sm:px-6 lg:px-8 flex items-center justify-center"
+      >
+        <div className="max-w-md w-full rounded-2xl border border-red-200 bg-white p-6 sm:p-8 text-center shadow-sm">
+          <h1
+            className="text-xl font-bold mb-2"
+            style={{ color: APP_COLORS.primary, fontFamily: APP_FONTS.heading }}
+          >
+            Unable to Load Privacy Policy
+          </h1>
+          <p className="text-sm text-stone-600 mb-5">
+            Please check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+            style={{ backgroundColor: APP_COLORS.primary }}
+          >
+            Retry
+          </button>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 min-h-[50vh]">
-      <h1
-        className="text-2xl md:text-3xl font-extrabold mb-6 uppercase border-b-2 pb-2"
-        style={{ color: APP_COLORS.primary, borderColor: APP_COLORS.secondary }}
-      >
-        Privacy Policy
-      </h1>
+    <section
+      aria-labelledby="privacy-policy-page-heading"
+      className="w-full min-h-[60vh] bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] py-10 sm:py-14 px-4 sm:px-6 lg:px-8"
+      style={{ fontFamily: APP_FONTS.body }}
+    >
+      <article className="max-w-4xl mx-auto overflow-hidden rounded-2xl border border-amber-200/80 bg-white shadow-sm">
+        {/* Top Heritage Maroon & Saffron Gold Accent Spine */}
+        <div
+          className="h-1.5 w-full"
+          style={{
+            background: `linear-gradient(90deg, ${APP_COLORS.primary} 0%, ${APP_COLORS.secondary} 50%, ${APP_COLORS.primary} 100%)`,
+          }}
+        />
 
-      {/* Safely rendering the HTML string from the API */}
-      <div
-        className="prose prose-sm md:prose-base max-w-none text-gray-800"
-        dangerouslySetInnerHTML={{
-          __html:
-            footerData?.privacyPolicy ||
-            "<p>Security is currently unavailable.</p>",
-        }}
-      />
-    </div>
+        <div className="p-6 sm:p-10 md:p-12">
+          <header className="mb-8 pb-5 border-b border-amber-200/70">
+            <h1
+              id="privacy-policy-page-heading"
+              className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide"
+              style={{
+                color: APP_COLORS.primary,
+                fontFamily: APP_FONTS.heading,
+              }}
+            >
+              Privacy Policy
+            </h1>
+            <div
+              className="mt-2.5 h-1 w-20 rounded-full"
+              style={{ backgroundColor: APP_COLORS.secondary }}
+            />
+          </header>
+
+          {/* Direct sanitized HTML rendering from API */}
+          <div
+            className="prose prose-sm sm:prose-base max-w-none text-stone-700 leading-relaxed space-y-4 [&_strong]:text-stone-900 [&_strong]:font-bold [&_a]:text-[#900000] [&_a]:underline [&_a]:font-medium hover:[&_a]:opacity-80"
+            dangerouslySetInnerHTML={{
+              __html:
+                footerData?.privacyPolicy ||
+                "<p>Privacy Policy is currently unavailable.</p>",
+            }}
+          />
+        </div>
+      </article>
+    </section>
   );
 };
