@@ -1,83 +1,200 @@
 /**
- * @file src/hooks/queries/useGetBannerImages.js
+ * @file src/hooks/queries/Home/useBannerImages.js
  * @description TanStack Query hook to fetch and map dynamic Banner Images.
- * Includes a fail-safe data adapter to map arrays of banners for auto-scrolling,
- * formatting URLs, and extracting banner types for conditional UI rendering.
+ * Isolates URL resolution, HTML sanitization, date badge parsing, and banner layout
+ * normalization so BannerImages.jsx remains strictly presentational.
  */
 
-import { useQuery } from '@tanstack/react-query';
-import { apiClient } from '../../../api/client';
-import { BASE_URL, ENDPOINTS } from '../../../constants/apiConstants';
-import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "../../../api/client";
+import { BASE_URL, ENDPOINTS } from "../../../constants/apiConstants";
+import { buildComponentConfigPayload } from "../../../utils/apiPayloadBuilder";
+
+const MONTH_ABBR = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+];
 
 /**
- * 1. Data Adapter ("Mapper" Equivalent)
- * Safely parses the raw API response into a clean array of banner objects.
- * Filters out inactive or malformed items to prevent UI crashes.
- * 
+ * Strips legacy <font>, Canva clipboard spans, and HTML tags while decoding
+ * single- and double-escaped HTML entities (such as `&nbsp;`).
+ *
+ * @param {string} rawHtml
+ * @returns {string}
+ */
+const sanitizeBannerDescription = (rawHtml) => {
+    if (!rawHtml || typeof rawHtml !== "string") return "";
+
+    const withoutCanva = rawHtml.replace(
+        /<span[^>]*data-canva-clipboard[^>]*>[\s\S]*?<\/span>/gi,
+        " "
+    );
+
+    const withSpacing = withoutCanva
+        .replace(/<\/(li|p|h[1-6]|div)\s*>/gi, " • ")
+        .replace(/<br\s*\/?>/gi, " ");
+
+    const plainText = withSpacing.replace(/<[^>]+>/g, " ");
+
+    const decoded = plainText
+        .replace(/&/gi, "&")
+        .replace(/&amp;/gi, "&")
+        .replace(/\u00a0/g, "kkkk")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/"/gi, '"')
+        .replace(/'/gi, "'")
+        .replace(/</gi, "<")
+        .replace(/>/gi, ">");
+
+    return decoded
+        .replace(/(?:\s*•\s*)+/g, " • ")
+        .replace(/^[\s•]+|[\s•]+$/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+};
+
+/**
+ * Parses MM/DD/YYYY or ISO date strings into { day, month, formatted }.
+ *
+ * @param {string} rawDate
+ * @returns {{ day: string, month: string, formatted: string } | null}
+ */
+const parseBannerDateBadge = (rawDate) => {
+    if (!rawDate || typeof rawDate !== "string" || !rawDate.trim()) return null;
+
+    const parsed = new Date(rawDate.trim());
+    if (Number.isNaN(parsed.getTime())) return null;
+
+    const day = String(parsed.getDate()).padStart(2, "0");
+    const month = MONTH_ABBR[parsed.getMonth()] || "";
+    const formatted = parsed.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+    });
+
+    return { day, month, formatted };
+};
+
+/**
+ * Normalizes backend `bannerType` strings into one of the 4 design variants:
+ * - "IMAGE_RIGHT"  ("IMAGE RIGHT TEXT LEFT" / "TEXT LEFT IMAGE RIGHT")
+ * - "BOTTOM_TEXT"  ("BOTTOM TEXT" / "IMAGE WITH BOTTOM TEXT" / "OVERLAY")
+ * - "IMAGE_LEFT"   ("IMAGE LEFT TEXT RIGHT")
+ * - "ONLY_IMAGE"   ("ONLY IMAGE")
+ *
+ * @param {string} rawType
+ * @returns {"IMAGE_RIGHT" | "BOTTOM_TEXT" | "IMAGE_LEFT" | "ONLY_IMAGE"}
+ */
+const normalizeBannerVariant = (rawType) => {
+    const normalized = (rawType || "").toUpperCase().trim();
+
+    if (normalized.includes("IMAGE RIGHT") || normalized.includes("TEXT LEFT")) {
+        return "IMAGE_RIGHT";
+    }
+    if (
+        normalized.includes("BOTTOM TEXT") ||
+        normalized.includes("OVERLAY") ||
+        normalized.includes("IMAGE WITH")
+    ) {
+        return "BOTTOM_TEXT";
+    }
+    if (normalized.includes("IMAGE LEFT") || normalized.includes("TEXT RIGHT")) {
+        return "IMAGE_LEFT";
+    }
+    return "ONLY_IMAGE";
+};
+
+/**
+ * 1. Data Adapter
+ * Safely parses raw API response into a clean array of banner objects.
+ *
  * @param {Object} rawData - Raw JSON response from the API
  * @returns {Array} Sanitized array of banner objects
  */
-
 export const adaptBannerData = (rawData) => {
     try {
-        if (!rawData?.data || rawData.data.length === 0) {
-            console.warn('[Adapter] Banner API returned empty data. Using fallback.');
+        if (!Array.isArray(rawData?.data) || rawData.data.length === 0) {
             return [];
         }
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const bannerItem = rawData.data[0];
-        if (!bannerItem) return null;
+        return rawData.data
+            .filter((item) => {
+                const isActive = item?.status === "ACTIVE";
+                let isEndDateValid = true;
 
-        return rawData.data.filter(item => {
-            const isActive = item?.status === "ACTIVE";
+                if (item?.endDate && item.endDate.trim() !== "") {
+                    const bannerEndDate = new Date(item.endDate);
+                    if (!Number.isNaN(bannerEndDate.getTime())) {
+                        bannerEndDate.setHours(0, 0, 0, 0);
+                        isEndDateValid = bannerEndDate >= today;
+                    }
+                }
 
-            let isEndDateValid = true;
+                return isActive && isEndDateValid;
+            })
+            .sort((a, b) => (a?.sequenceIdAsNumber || 0) - (b?.sequenceIdAsNumber || 0))
+            .map((item, idx) => {
+                const rawImage = item?.refDataName?.trim() || "";
+                const imageUrl = rawImage
+                    ? rawImage.startsWith("http")
+                        ? rawImage
+                        : `${BASE_URL}${rawImage}`
+                    : null;
 
-            if (item?.endDate && item.endDate !== "") {
-                const bannerEndDate = new Date(item.endDate);
-                bannerEndDate.setHours(0, 0, 0, 0);
+                const buttonLink = item?.bannerButtonLink?.trim() || "";
+                const isExternalLink = /^https?:\/\//i.test(buttonLink);
+                const cleanDescription = sanitizeBannerDescription(item?.bannerDesc);
+                const heading = item?.bannerHeading?.trim() || "";
+                const subHeading = item?.bannerSubHeading?.trim() || "";
+                const dateBadge = parseBannerDateBadge(item?.startDate);
 
-                isEndDateValid = bannerEndDate >= today;
-            }
-
-            return isActive && isEndDateValid;
-
-        }).sort((a, b) => (a?.sequenceIdAsNumber || 0) - (b?.sequenceIdAsNumber || 0)).map(item => {
-            const formattedBannerImage = item?.refDataName ? (item.refDataName.startsWith('http') ? item.refDataName : `${BASE_URL}${item.refDataName}`) : null;
-
-            return {
-                id: item?._id || Math.random().toString(36).substring(2, 9),
-                bannerType: item?.bannerType || "",
-                imageUrl: formattedBannerImage,
-                heading: item?.bannerHeading || "",
-                subHeading: item?.bannerSubHeading || "",
-                description: item?.bannerDesc || "",
-                buttonLink: item?.bannerButtonLink || "",
-            };
-        }).filter(banner => banner.imageUrl !== null);
+                return {
+                    id: item?._id || `banner-${idx}`,
+                    bannerType: item?.bannerType || "",
+                    variant: normalizeBannerVariant(item?.bannerType),
+                    imageUrl,
+                    altText: item?.altName?.trim() || heading || "Hindu Temple of Kentucky Banner",
+                    heading,
+                    subHeading,
+                    description: cleanDescription,
+                    isQuoteOnly: !heading && Boolean(cleanDescription),
+                    buttonLink,
+                    isExternalLink,
+                    dateBadge,
+                };
+            })
+            .filter((banner) => banner.imageUrl !== null);
     } catch (error) {
-        console.error('[Adapter Error] Failed to map Banner Data:', error);
+        console.error("[HTKY_APM] Failed to map Banner Data:", error);
         return [];
     }
 };
 
 /**
  * 2. Service Function
- * Executes the network request using the centralized apiClient and payload builder.
- * Injects the AbortController signal for memory safety.
+ * Executes the network request with AbortController signal support.
  */
-
 const fetchBannerImages = async ({ signal }) => {
     const payload = buildComponentConfigPayload({
         moduleName: "Banner Images",
         aspectType: "bannerImages",
         query: {
-            aspectType: 'bannerImages',
-            status: 'ACTIVE'
+            aspectType: "bannerImages",
+            status: "ACTIVE",
         },
     });
 
@@ -88,13 +205,12 @@ const fetchBannerImages = async ({ signal }) => {
 /**
  * 3. Custom Hook (Server State Manager)
  */
-
 export const useGetBannerImages = () => {
     return useQuery({
-        queryKey: ['bannerImages'],
+        queryKey: ["bannerImages"],
         queryFn: fetchBannerImages,
         staleTime: 1000 * 60 * 60,
         retry: 2,
         refetchOnWindowFocus: false,
     });
-}
+};
