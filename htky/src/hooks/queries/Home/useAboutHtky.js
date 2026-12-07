@@ -8,6 +8,7 @@ import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
 import { ROUTES } from '../../../constants/routes';
+import jaiShreeRamImg from '../../../assets/Jai-Sriram.jpg';
 
 /**
  * Fallback static data in array of objects format for buttons.
@@ -17,7 +18,7 @@ const DEFAULT_ABOUT_DATA = [
         id: 'aboutHtky-01',
         title: 'About Hindu Temple of Kentucky',
         description: 'Hindu Temple of Kentucky is like a blanket that allows for many heart-warming experiences that are both uplifting and spiritual. It brings our community together and importantly helps us practice and live our tradition and culture. It enables us to relive those precious moments and leave a legacy for future generations to experience and cherish.',
-        imageUrl: '/src/assets/Jai-Sriram.jpg',
+        imageUrl: jaiShreeRamImg,
         buttons: [
             { label: 'KNOW MORE', path: `${ROUTES.aboutTemple}` },
             { label: 'ABOUT DEITIES', path: `${ROUTES.aboutDeities}` }
