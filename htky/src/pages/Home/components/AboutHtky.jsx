@@ -1,20 +1,41 @@
+/**
+ * @file src/pages/Home/components/AboutHtky.jsx
+ * @description About HTKY (Hindu Temple of Kentucky) homepage showcase section.
+ * Consumes `useGetAboutHtky` with static ES6 asset imports, `APP_COLORS` & `APP_FONTS`
+ * theme tokens, and zero business logic in JSX.
+ */
+
 import { useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { useGetAboutHtky } from "../../../hooks/queries/Home/useAboutHtky";
+import { APP_COLORS } from "../../../constants/appColors";
+import { APP_FONTS } from "../../../constants/appTheme";
+import borderImg from "../../../assets/border.png";
 
 export const AboutHtky = () => {
   const navigate = useNavigate();
-  const { data: aboutList, isLoading } = useGetAboutHtky();
+  const { data: aboutList, isLoading, isError } = useGetAboutHtky();
 
   if (isLoading) {
     return (
-      <section className="w-full py-16 bg-gradient-to-b from-amber-50/50 to-white">
-        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-16">
-          <div className="animate-pulse flex flex-col md:flex-row gap-8 items-center">
-            <div className="w-full md:w-1/2 h-96 bg-gray-200 rounded-2xl" />
-            <div className="w-full md:w-1/2 space-y-4">
-              <div className="h-8 bg-gray-200 rounded w-3/4" />
-              <div className="h-4 bg-gray-200 rounded w-full" />
-              <div className="h-4 bg-gray-200 rounded w-5/6" />
+      <section
+        className="w-full py-12 md:py-16"
+        style={{ backgroundColor: APP_COLORS.surfaceLight || "#FFFBF2" }}
+        aria-busy="true"
+        aria-label="Loading About Hindu Temple of Kentucky"
+      >
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+          <div className="animate-pulse grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-5 h-72 sm:h-80 lg:h-[380px] bg-amber-900/10 rounded-2xl" />
+            <div className="lg:col-span-7 space-y-4">
+              <div className="h-9 bg-amber-900/15 rounded w-3/4" />
+              <div className="h-4 bg-amber-900/10 rounded w-full" />
+              <div className="h-4 bg-amber-900/10 rounded w-full" />
+              <div className="h-4 bg-amber-900/10 rounded w-5/6" />
+              <div className="flex gap-4 pt-3">
+                <div className="h-11 w-36 bg-amber-900/15 rounded-lg" />
+                <div className="h-11 w-36 bg-amber-900/10 rounded-lg" />
+              </div>
             </div>
           </div>
         </div>
@@ -22,63 +43,134 @@ export const AboutHtky = () => {
     );
   }
 
-  const item = aboutList?.[0];
+  if (isError || !Array.isArray(aboutList) || aboutList.length === 0) {
+    return null;
+  }
+
+  const item = aboutList[0];
   if (!item) return null;
 
   return (
-    <section className="w-full py-7 md:py-10 bg-gradient-to-b from-amber-50/40 via-white to-amber-50/20 text-gray-800">
-      {/* Expanded max-width limit from 7xl (1280px) to 1800px */}
-      <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-16 items-center">
-          {/* Left Image Section */}
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="relative group w-full max-w-lg lg:max-w-none">
-              <div className="absolute -inset-1 bg-gradient-to-r from-red-800 via-amber-600 to-red-900 rounded-2xl blur opacity-20 group-hover:opacity-35 transition duration-300"></div>
+    <section
+      className="w-full md:py-8 border-t border-amber-900/15"
+      style={{
+        background:
+          "linear-gradient(180deg, #FFFDF9 0%, #FAF3E8 50%, #FFFDF9 100%)",
+        color: APP_COLORS.textPrimary,
+      }}
+    >
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Left Framed Temple Image */}
+          {item.imageUrl && (
+            <div className="lg:col-span-5 flex justify-center">
+              <div className="relative group w-full max-w-lg lg:max-w-none">
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-1.5 rounded-2xl opacity-20 blur-sm transition-opacity duration-300 group-hover:opacity-35"
+                  style={{
+                    background: `linear-gradient(135deg, ${APP_COLORS.primary} 0%, ${APP_COLORS.secondary} 100%)`,
+                  }}
+                />
 
-              <div className="relative overflow-hidden rounded-2xl border-4 border-amber-600/20 shadow-xl bg-white">
+                <div
+                  className="relative overflow-hidden rounded-2xl border-2 bg-white shadow-[0_10px_28px_-8px_rgba(126,0,0,0.18)]"
+                  style={{ borderColor: "rgba(217, 119, 6, 0.4)" }}
+                >
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title || "Hindu Temple of Kentucky"}
+                    className="w-full h-72 sm:h-80 lg:h-[380px] object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Right Heritage Content & Dynamic CTAs */}
+          <div
+            className={`${
+              item.imageUrl
+                ? "lg:col-span-7"
+                : "lg:col-span-12 max-w-4xl mx-auto"
+            } flex flex-col justify-center text-center lg:text-left space-y-5`}
+          >
+            <div>
+              <h2
+                className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-tight"
+                style={{
+                  color: APP_COLORS.primary,
+                  fontFamily: APP_FONTS.heading,
+                }}
+              >
+                {item.title}
+              </h2>
+
+              <div className="mt-3 flex justify-center lg:justify-start">
                 <img
-                  src={item.imageUrl}
-                  alt={item.title}
-                  className="w-full h-80 sm:h-96 lg:h-[450px] object-cover object-center transform group-hover:scale-105 transition duration-500 ease-out"
+                  src={borderImg}
+                  alt=""
+                  aria-hidden="true"
+                  className="w-44 sm:w-56 h-auto opacity-80 pointer-events-none"
+                  loading="lazy"
                   onError={(e) => {
-                    e.target.src =
-                      "https://via.placeholder.com/600x400?text=Hindu+Temple+of+Kentucky";
+                    e.currentTarget.style.display = "none";
                   }}
                 />
               </div>
             </div>
-          </div>
 
-          {/* Right Content Section */}
-          <div className="lg:col-span-7 flex flex-col justify-center text-center lg:text-left space-y-6">
-            <h2 className="text-2xl sm:text-3xl lg:text-5xl font-extrabold tracking-tight text-red-950 font-serif leading-tight">
-              {item.title}
-            </h2>
-
-            <p className="text-base sm:text-lg lg:text-xl text-gray-700 text-justify leading-relaxed font-normal">
+            <p
+              className="text-sm sm:text-base lg:text-[17px] text-justify leading-relaxed font-normal"
+              style={{
+                color: APP_COLORS.textSecondary,
+                fontFamily: APP_FONTS.body,
+              }}
+            >
               {item.description}
             </p>
 
             {/* Dynamic CTA Buttons */}
-            <div className="pt-3 flex flex-wrap items-center justify-center gap-6">
-              {Array.isArray(item.buttons) &&
-                item.buttons.map((btn, idx) => {
+            {Array.isArray(item.buttons) && item.buttons.length > 0 && (
+              <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-4">
+                {item.buttons.map((btn, idx) => {
                   const isPrimary = idx === 0;
                   return (
                     <button
                       key={idx}
+                      type="button"
                       onClick={() => navigate(btn.path)}
-                      className={`px-8 py-3.5 rounded-lg text-xs sm:text-sm lg:text-base font-bold uppercase tracking-wider transition-all duration-300 shadow-md transform active:scale-95 ${
+                      className="group inline-flex h-11 items-center justify-center gap-2 px-6 sm:px-7 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 shadow-sm hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                      style={
                         isPrimary
-                          ? "bg-red-800 hover:bg-red-900 text-white hover:shadow-lg border border-red-900"
-                          : "bg-amber-600 hover:bg-amber-700 text-white hover:shadow-lg border border-amber-700"
-                      }`}
+                          ? {
+                              backgroundColor: APP_COLORS.primary,
+                              color: APP_COLORS.textInverse,
+                              border: `1px solid ${APP_COLORS.secondary}`,
+                              fontFamily: APP_FONTS.body,
+                            }
+                          : {
+                              backgroundColor: APP_COLORS.secondary,
+                              color: "#2A1700",
+                              border: `1px solid ${APP_COLORS.secondary}`,
+                              fontFamily: APP_FONTS.body,
+                            }
+                      }
                     >
-                      {btn.label}
+                      <span>{btn.label}</span>
+                      <ArrowRight
+                        className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
                     </button>
                   );
                 })}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
