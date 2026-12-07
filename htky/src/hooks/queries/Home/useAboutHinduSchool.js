@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
+import bannerImg from '../../../assets/banner.jpg';
 
 const DEFAULT_SCHOOL_DATA = [
     {
         id: 'aboutHsky-01',
         title: 'About Hindu School',
         description: 'Hindu School of Kentucky is formally founded in 2000 by small group of parent volunteers. Affiliated with and operating under auspices of Hindu Temple of Kentucky (HTKY). Steady growth over past 25 years with highest enrollment of 150 students.Weekly classes held at the HTKY premises in the classrooms and other designated rooms.',
-        imageUrl: '/src/assets/banner.jpg',
+        imageUrl: bannerImg,
         buttons: [
             { label: 'VIEW MORE', path: '/view-more' },
         ]
