@@ -1,11 +1,3 @@
-/**
- * @file htky/src/pages/Services/Services.jsx
- * @description In-Temple Services booking page supporting instant toggle between
- * Linear Row View (`UniversalServiceRow`) and Grid Card View (`UniversalServiceCard`).
- * Preserves all existing TanStack Query hooks, Zustand store selectors/actions,
- * toast alerts, search filtering, and `CommonCartFooter` without modification.
- */
-
 import { useState, useEffect, useMemo } from "react";
 import { LayoutList, LayoutGrid } from "lucide-react";
 import {
@@ -37,21 +29,10 @@ export const Services = () => {
   const setSelectedCategory = useServicesStore(
     (state) => state.setSelectedCategory,
   );
-  const activeToast = useServicesStore((state) => state.activeToast);
-  const clearToast = useServicesStore((state) => state.clearToast);
 
   useEffect(() => {
     setSelectedCategory(IN_TEMPLE_CATEGORY);
   }, [setSelectedCategory]);
-
-  useEffect(() => {
-    if (activeToast) {
-      const timer = setTimeout(() => {
-        clearToast();
-      }, 3500);
-      return () => clearTimeout(timer);
-    }
-  }, [activeToast, clearToast]);
 
   const filteredServices = useMemo(() => {
     if (!searchQuery.trim()) return services;
@@ -65,7 +46,7 @@ export const Services = () => {
 
   return (
     <section
-      className="w-full min-h-screen bg-[#faf7f2] bg-fixed bg-cover bg-center bg-no-repeat pb-8"
+      className="w-full min-h-screen bg-[#faf7f2] bg-fixed bg-cover bg-center bg-no-repeat pb-24"
       style={{ backgroundImage: `url(${patternBg})` }}
     >
       {/* 1. Heritage Header Banner */}
@@ -86,44 +67,7 @@ export const Services = () => {
         </div>
       </section>
 
-      {/* 2. Validation / Warning Alert Banner */}
-      {activeToast && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2">
-          <div
-            className={`flex items-center justify-between p-4 rounded-r-xl shadow-sm border-l-4 animate-in fade-in ${
-              activeToast.type === "warning"
-                ? "bg-amber-50 border-amber-600 text-amber-900"
-                : activeToast.type === "success"
-                  ? "bg-emerald-50 border-emerald-600 text-emerald-900"
-                  : "bg-red-50 border-red-600 text-red-900"
-            }`}
-            role="alert"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-lg">
-                {activeToast.type === "warning"
-                  ? "⚠️"
-                  : activeToast.type === "success"
-                    ? "✅"
-                    : "🛑"}
-              </span>
-              <span className="text-xs sm:text-sm font-medium">
-                {activeToast.message}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={clearToast}
-              className="text-gray-500 hover:text-gray-700 p-1 rounded-md text-xs font-bold cursor-pointer"
-              aria-label="Dismiss alert"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Controls Bar: Warm Ivory Search Bar + List / Grid View Switcher */}
+      {/* 2. Controls Bar: Warm Ivory Search Bar + List / Grid View Switcher */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-1">
         <div className="w-full pb-5 border-b border-amber-900/15 flex items-center gap-3">
           <div className="relative flex-1 min-w-0">
@@ -199,7 +143,7 @@ export const Services = () => {
         </div>
       </div>
 
-      {/* 4. Services Content (List View or Grid View) */}
+      {/* 3. Services Content (List View or Grid View) */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         {isServicesLoading ? (
           viewMode === "list" ? (
@@ -287,7 +231,7 @@ export const Services = () => {
         )}
       </main>
 
-      {/* 5. Reusable Common Cart Footer */}
+      {/* 4. Reusable Common Cart Footer */}
       <CommonCartFooter checkoutPath="/checkout" />
     </section>
   );
