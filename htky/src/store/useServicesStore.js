@@ -1,8 +1,35 @@
-import { create } from 'zustand';
+import { create } from "zustand";
+
+const omitFieldError = (fieldErrorsMap, serviceKey, fieldName) => {
+    if (!serviceKey || !fieldErrorsMap?.[serviceKey]) return fieldErrorsMap;
+    const currentServiceErrors = { ...fieldErrorsMap[serviceKey] };
+    if (!(fieldName in currentServiceErrors)) return fieldErrorsMap;
+
+    delete currentServiceErrors[fieldName];
+    const nextErrorsMap = { ...fieldErrorsMap };
+
+    if (Object.keys(currentServiceErrors).length === 0) {
+        delete nextErrorsMap[serviceKey];
+    } else {
+        nextErrorsMap[serviceKey] = currentServiceErrors;
+    }
+
+    return nextErrorsMap;
+};
+
+/**
+ * Helper to immutably remove all field errors for a specific service.
+ */
+const omitAllServiceErrors = (fieldErrorsMap, serviceKey) => {
+    if (!serviceKey || !fieldErrorsMap?.[serviceKey]) return fieldErrorsMap;
+    const nextErrorsMap = { ...fieldErrorsMap };
+    delete nextErrorsMap[serviceKey];
+    return nextErrorsMap;
+};
 
 export const useServicesStore = create((set, get) => ({
-    selectedCategory: 'IN-TEMPLE',
-    searchQuery: '',
+    selectedCategory: "IN-TEMPLE",
+    searchQuery: "",
 
     // Per-service lookup tables: serviceId -> value
     selectedDatesMap: {}, // serviceId -> Date[]
@@ -12,35 +39,81 @@ export const useServicesStore = create((set, get) => ({
     customAmountMap: {}, // serviceId -> number
     selectedDietyMap: {}, // serviceId -> string (Selected Deity Name)
 
+    // Granular per-service, per-field inline validation errors:
+    // serviceId -> { diety?: string, date?: string, time?: string, amount?: string }
+    fieldErrorsMap: {},
+
     // Cache of selected service objects for persistent cart calculations
     cartItemsCache: {}, // serviceId -> { id, title, amount, qtyCounterEnabled }
 
     // Modal Stacking Locks (Rule #3)
     activeModal: null, // null | 'DATE_PICKER' | 'TIME_PICKER' | 'CHECKOUT'
     activeModalServiceId: null,
-    activeToast: null, // null | { message, type, timestamp }
+    activeToast: null, // Retained for backwards-compatibility with non-field alerts
 
-    /**
-     * Mutex lock ensuring only one modal can exist in the DOM at any given moment.     
-     */
     openModal: (modalType, serviceId = null) => {
         const { activeModal } = get();
-        if (activeModal !== null) return false; // Prevent modal stacking
+        if (activeModal !== null) return false;
         set({ activeModal: modalType, activeModalServiceId: serviceId });
         return true;
     },
 
-    /**
-     * Releases active modal mutex lock.
-     */
     closeModal: () => {
         set({ activeModal: null, activeModalServiceId: null });
     },
 
-    showToast: (message, type = 'error') => {
+    setServiceFieldError: (serviceKey, fieldName, message) =>
+        set((state) => {
+            if (!serviceKey || !fieldName) return state;
+            const cleanMessage = String(message || "").trim();
+            if (!cleanMessage) {
+                return {
+                    fieldErrorsMap: omitFieldError(
+                        state.fieldErrorsMap,
+                        serviceKey,
+                        fieldName,
+                    ),
+                };
+            }
+            return {
+                fieldErrorsMap: {
+                    ...state.fieldErrorsMap,
+                    [serviceKey]: {
+                        ...(state.fieldErrorsMap[serviceKey] || {}),
+                        [fieldName]: cleanMessage,
+                    },
+                },
+            };
+        }),
+
+    /**
+     * Clears a single field validation error for a specific service item.
+     */
+    clearServiceFieldError: (serviceKey, fieldName) =>
+        set((state) => ({
+            fieldErrorsMap: omitFieldError(
+                state.fieldErrorsMap,
+                serviceKey,
+                fieldName,
+            ),
+        })),
+
+    /**
+     * Clears all field validation errors for a specific service item.
+     */
+    clearServiceErrors: (serviceKey) =>
+        set((state) => ({
+            fieldErrorsMap: omitAllServiceErrors(state.fieldErrorsMap, serviceKey),
+        })),
+
+    showToast: (message, type = "error") => {
         const { activeToast } = get();
         const now = Date.now();
-        if (activeToast && activeToast.message === message && now - activeToast.timestamp < 2000) {
+        if (
+            activeToast &&
+            activeToast.message === message &&
+            now - activeToast.timestamp < 2000
+        ) {
             return;
         }
         set({ activeToast: { message, type, timestamp: now } });
@@ -48,20 +121,24 @@ export const useServicesStore = create((set, get) => ({
 
     clearToast: () => set({ activeToast: null }),
 
-    setSearchQuery: (query) => set({ searchQuery: String(query || '') }),
+    setSearchQuery: (query) => set({ searchQuery: String(query || "") }),
 
-    setSelectedCategory: (categoryName) => set({ selectedCategory: String(categoryName || '') }),
+    setSelectedCategory: (categoryName) =>
+        set({ selectedCategory: String(categoryName || "") }),
 
     /**
-     * Atomically updates checkbox state and maintains cart items cache.
-     * Clears transient selections on uncheck to prevent memory bloat.
+     * Atomically updates checkbox state, maintains cart items cache, and clears
+     * any stale validation errors on the item.
      */
     toggleCheckbox: (service, isChecked) =>
         set((state) => {
             const serviceKey = service.id;
             const currentQty = state.categoryQuantitiesMap[serviceKey] || 0;
 
-            const nextCheckedMap = { ...state.checkedCategoryMap, [serviceKey]: isChecked };
+            const nextCheckedMap = {
+                ...state.checkedCategoryMap,
+                [serviceKey]: isChecked,
+            };
             const nextQtyMap = {
                 ...state.categoryQuantitiesMap,
                 [serviceKey]: isChecked ? (currentQty < 1 ? 1 : currentQty) : 0,
@@ -83,6 +160,7 @@ export const useServicesStore = create((set, get) => ({
                 checkedCategoryMap: nextCheckedMap,
                 categoryQuantitiesMap: nextQtyMap,
                 cartItemsCache: nextCache,
+                fieldErrorsMap: omitAllServiceErrors(state.fieldErrorsMap, serviceKey),
             };
         }),
 
@@ -91,7 +169,10 @@ export const useServicesStore = create((set, get) => ({
             const currentQty = state.categoryQuantitiesMap[serviceKey] || 0;
             return {
                 checkedCategoryMap: { ...state.checkedCategoryMap, [serviceKey]: true },
-                categoryQuantitiesMap: { ...state.categoryQuantitiesMap, [serviceKey]: currentQty + 1 },
+                categoryQuantitiesMap: {
+                    ...state.categoryQuantitiesMap,
+                    [serviceKey]: currentQty + 1,
+                },
             };
         }),
 
@@ -100,7 +181,10 @@ export const useServicesStore = create((set, get) => ({
             const currentQty = state.categoryQuantitiesMap[serviceKey] || 1;
             if (currentQty > 1) {
                 return {
-                    categoryQuantitiesMap: { ...state.categoryQuantitiesMap, [serviceKey]: currentQty - 1 },
+                    categoryQuantitiesMap: {
+                        ...state.categoryQuantitiesMap,
+                        [serviceKey]: currentQty - 1,
+                    },
                 };
             }
             return state;
@@ -111,42 +195,72 @@ export const useServicesStore = create((set, get) => ({
             const parsedAmount = parseFloat(value);
             if (!isNaN(parsedAmount) && parsedAmount > 0) {
                 return {
-                    customAmountMap: { ...state.customAmountMap, [serviceKey]: parsedAmount },
+                    customAmountMap: {
+                        ...state.customAmountMap,
+                        [serviceKey]: parsedAmount,
+                    },
+                    fieldErrorsMap: omitFieldError(
+                        state.fieldErrorsMap,
+                        serviceKey,
+                        "amount",
+                    ),
                 };
             }
             return {
                 customAmountMap: { ...state.customAmountMap, [serviceKey]: 0.0 },
-                checkedCategoryMap: { ...state.checkedCategoryMap, [serviceKey]: false },
+                checkedCategoryMap: {
+                    ...state.checkedCategoryMap,
+                    [serviceKey]: false,
+                },
             };
         }),
 
     updateSelectedDates: (serviceKey, dates) =>
-        set((state) => ({
-            selectedDatesMap: {
-                ...state.selectedDatesMap,
-                [serviceKey]: Array.isArray(dates) ? dates : [],
-            },
-        })),
+        set((state) => {
+            const normalizedDates = Array.isArray(dates) ? dates : [];
+            return {
+                selectedDatesMap: {
+                    ...state.selectedDatesMap,
+                    [serviceKey]: normalizedDates,
+                },
+                fieldErrorsMap:
+                    normalizedDates.length > 0
+                        ? omitFieldError(state.fieldErrorsMap, serviceKey, "date")
+                        : state.fieldErrorsMap,
+            };
+        }),
 
     updateSelectedTime: (serviceKey, time) =>
-        set((state) => ({
-            selectedTimeMap: {
-                ...state.selectedTimeMap,
-                [serviceKey]: String(time || ''),
-            },
-        })),
+        set((state) => {
+            const cleanTime = String(time || "");
+            return {
+                selectedTimeMap: {
+                    ...state.selectedTimeMap,
+                    [serviceKey]: cleanTime,
+                },
+                fieldErrorsMap: cleanTime
+                    ? omitFieldError(state.fieldErrorsMap, serviceKey, "time")
+                    : state.fieldErrorsMap,
+            };
+        }),
 
     updateSelectedDiety: (serviceKey, dietyName) =>
-        set((state) => ({
-            selectedDietyMap: {
-                ...state.selectedDietyMap,
-                [serviceKey]: String(dietyName || ''),
-            },
-        })),
+        set((state) => {
+            const cleanDiety = String(dietyName || "");
+            return {
+                selectedDietyMap: {
+                    ...state.selectedDietyMap,
+                    [serviceKey]: cleanDiety,
+                },
+                fieldErrorsMap: cleanDiety
+                    ? omitFieldError(state.fieldErrorsMap, serviceKey, "diety")
+                    : state.fieldErrorsMap,
+            };
+        }),
 
     /**
      * Calculates total active items in cart with defensive fallback.
-    */
+     */
     getTotalCartCount: () => {
         const { checkedCategoryMap, categoryQuantitiesMap, cartItemsCache } = get();
         let count = 0;
@@ -166,7 +280,12 @@ export const useServicesStore = create((set, get) => ({
      * Calculates total cart dollar value with defensive type casting.
      */
     getTotalCartAmount: () => {
-        const { checkedCategoryMap, categoryQuantitiesMap, customAmountMap, cartItemsCache } = get();
+        const {
+            checkedCategoryMap,
+            categoryQuantitiesMap,
+            customAmountMap,
+            cartItemsCache,
+        } = get();
         let total = 0.0;
 
         Object.keys(checkedCategoryMap).forEach((key) => {
@@ -174,8 +293,11 @@ export const useServicesStore = create((set, get) => ({
                 const item = cartItemsCache[key];
                 if (item) {
                     const apiAmount = parseFloat(item.amount) || 0.0;
-                    const basePrice = apiAmount <= 0 ? (parseFloat(customAmountMap[key]) || 0.0) : apiAmount;
-                    const activeQty = item.qtyCounterEnabled ? Math.max(1, categoryQuantitiesMap[key] || 1) : 1;
+                    const basePrice =
+                        apiAmount <= 0 ? parseFloat(customAmountMap[key]) || 0.0 : apiAmount;
+                    const activeQty = item.qtyCounterEnabled
+                        ? Math.max(1, categoryQuantitiesMap[key] || 1)
+                        : 1;
                     total += basePrice * activeQty;
                 }
             }
@@ -186,7 +308,7 @@ export const useServicesStore = create((set, get) => ({
 
     /**
      * Clears all transient UI selections (date, time, deity, quantity, custom amount)
-     * for a specific service when it is removed from the cart.
+     * and any field validation errors for a specific service when removed from cart.
      */
     clearServiceSelection: (serviceKey) =>
         set((state) => {
@@ -209,27 +331,27 @@ export const useServicesStore = create((set, get) => ({
                 selectedDietyMap: nextDieties,
                 categoryQuantitiesMap: nextQuantities,
                 customAmountMap: nextCustomAmounts,
+                fieldErrorsMap: omitAllServiceErrors(state.fieldErrorsMap, serviceKey),
             };
         }),
 
     /**
-     * Flushes all state maps and releases mutex locks on module teardown.
+     * Flushes all state maps, field errors, and mutex locks on module teardown.
      */
     clearStore: () =>
         set({
-            selectedCategory: 'IN-TEMPLE',
-            searchQuery: '',
+            selectedCategory: "IN-TEMPLE",
+            searchQuery: "",
             selectedDatesMap: {},
             selectedTimeMap: {},
             selectedDietyMap: {},
             checkedCategoryMap: {},
             categoryQuantitiesMap: {},
             customAmountMap: {},
+            fieldErrorsMap: {},
             cartItemsCache: {},
             activeModal: null,
             activeModalServiceId: null,
             activeToast: null,
         }),
 }));
-
-
