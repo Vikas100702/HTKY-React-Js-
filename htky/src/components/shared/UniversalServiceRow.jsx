@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Check } from "lucide-react";
+import { Check, AlertCircle } from "lucide-react";
 import { ENV_CONFIG } from "@shared/config/envConfig";
 import { useServicesStore } from "../../store/useServicesStore";
 import { useGetDieties } from "../../hooks/queries/Services/Book_Services/useGetDieties";
@@ -18,6 +18,9 @@ import {
 import { ServiceDatePickerModal } from "../services/ServiceDatePickerModal";
 import { ServiceTimePickerModal } from "../services/ServiceTimePickerModal";
 import useRecurringCartStore from "../../store/useRecurringCartStore";
+
+const EMPTY_FIELD_ERRORS = Object.freeze({});
+const EMPTY_STRING_MAP = Object.freeze({});
 
 const TITHI_KEYWORDS = Object.freeze([
   "PRATIPADA",
@@ -55,6 +58,20 @@ const resolveMediaUrl = (rawPath) => {
   const base = String(ENV_CONFIG?.BASE_URL || "").replace(/\/+$/, "");
   const cleanPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
   return base ? `${base}${cleanPath}` : cleanPath;
+};
+
+const InlineFieldError = ({ message, id }) => {
+  if (!message) return null;
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-red-600 leading-tight"
+    >
+      <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+      <span>{message}</span>
+    </p>
+  );
 };
 
 export const UniversalServiceRow = ({
@@ -126,14 +143,17 @@ export const UniversalServiceRow = ({
   const { data: masterDieties = [], isLoading: isDietiesLoading } =
     useGetDieties();
 
-  // Zustand State Selectors
+  // Zustand State Selectors (Stable references for React 19 useSyncExternalStore)
   const categoryQuantitiesMap = useServicesStore(
     (state) => state.categoryQuantitiesMap,
   );
   const selectedDatesMap = useServicesStore((state) => state.selectedDatesMap);
   const selectedTimeMap = useServicesStore((state) => state.selectedTimeMap);
   const selectedDietyMap = useServicesStore(
-    (state) => state.selectedDietyMap || {},
+    (state) => state.selectedDietyMap || EMPTY_STRING_MAP,
+  );
+  const fieldErrors = useServicesStore(
+    (state) => state.fieldErrorsMap?.[serviceKey] || EMPTY_FIELD_ERRORS,
   );
   const activeModal = useServicesStore((state) => state.activeModal);
   const activeModalServiceId = useServicesStore(
@@ -175,6 +195,12 @@ export const UniversalServiceRow = ({
   );
   const clearServiceSelection = useServicesStore(
     (state) => state.clearServiceSelection,
+  );
+  const setServiceFieldError = useServicesStore(
+    (state) => state.setServiceFieldError,
+  );
+  const clearServiceErrors = useServicesStore(
+    (state) => state.clearServiceErrors,
   );
 
   const openModal = useServicesStore((state) => state.openModal);
@@ -302,7 +328,11 @@ export const UniversalServiceRow = ({
 
   const handleTimeTap = () => {
     if (isDTVisible && selectedDates.length === 0) {
-      showToast("Please select a date before choosing a time.", "warning");
+      setServiceFieldError(
+        serviceKey,
+        "date",
+        "Please select a date before choosing a time.",
+      );
       return;
     }
     openModal("TIME_PICKER", serviceKey);
@@ -319,17 +349,33 @@ export const UniversalServiceRow = ({
     const checked = e.target.checked;
 
     if (checked) {
+      let hasValidationError = false;
+
       if (isDietyDropdownVisible && !selectedDiety) {
-        showToast("Please select a diety from the dropdown.", "warning");
-        return;
+        setServiceFieldError(
+          serviceKey,
+          "diety",
+          "Please select a diety from the dropdown.",
+        );
+        hasValidationError = true;
       }
 
       if (isDTVisible && selectedDates.length === 0) {
-        showToast(
-          "Please select a date to proceed with this service.",
-          "warning",
+        setServiceFieldError(
+          serviceKey,
+          "date",
+          "Please select a date to proceed.",
         );
-        return;
+        hasValidationError = true;
+      }
+
+      if (isTimeVisible && !selectedTime) {
+        setServiceFieldError(
+          serviceKey,
+          "time",
+          "Please select a preferred time.",
+        );
+        hasValidationError = true;
       }
 
       const rawInputAmt =
@@ -342,12 +388,19 @@ export const UniversalServiceRow = ({
           : parseFloat(rawInputAmt || 0);
 
       if (isCustomAmount && (!Number.isFinite(finalPrice) || finalPrice <= 0)) {
-        showToast(
-          "Please enter a valid offering amount before selecting this item.",
-          "warning",
+        setServiceFieldError(
+          serviceKey,
+          "amount",
+          "Please enter a valid offering amount.",
         );
+        hasValidationError = true;
+      }
+
+      if (hasValidationError) {
         return;
       }
+
+      clearServiceErrors(serviceKey);
 
       const resolvedCategoryType =
         service.serviceCategoryTypes ||
@@ -476,14 +529,23 @@ export const UniversalServiceRow = ({
       ? resolvedImageSrc
       : FALLBACK_IMAGE;
 
+  const hasAnyFieldError = Boolean(
+    fieldErrors.diety ||
+      fieldErrors.date ||
+      fieldErrors.time ||
+      fieldErrors.amount,
+  );
+
   return (
     <div
       className={`group relative rounded-2xl border transition-shadow duration-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 p-3 sm:p-3.5 pl-5 sm:pl-6 ${
         isGrey
           ? "opacity-60 grayscale pointer-events-none select-none border-stone-200 bg-stone-100/80"
-          : isCheckedInCart
-            ? "bg-gradient-to-r from-[#FFF8EB] via-white to-[#FFF8EB] border-amber-500 ring-2 ring-amber-400/35 shadow-[0_8px_22px_-8px_rgba(144,0,0,0.2)]"
-            : "bg-gradient-to-r from-[#FFFDF9] via-white to-[#FFFBF2] border-amber-900/15 shadow-[0_3px_14px_-5px_rgba(126,0,0,0.09)] hover:border-amber-500/60 hover:shadow-[0_10px_24px_-8px_rgba(126,0,0,0.16)]"
+          : hasAnyFieldError
+            ? "bg-gradient-to-r from-[#FFFDF9] via-white to-[#FFF8F6] border-red-400 ring-2 ring-red-500/20 shadow-[0_8px_22px_-8px_rgba(220,38,38,0.18)]"
+            : isCheckedInCart
+              ? "bg-gradient-to-r from-[#FFF8EB] via-white to-[#FFF8EB] border-amber-500 ring-2 ring-amber-400/35 shadow-[0_8px_22px_-8px_rgba(144,0,0,0.2)]"
+              : "bg-gradient-to-r from-[#FFFDF9] via-white to-[#FFFBF2] border-amber-900/15 shadow-[0_3px_14px_-5px_rgba(126,0,0,0.09)] hover:border-amber-500/60 hover:shadow-[0_10px_24px_-8px_rgba(126,0,0,0.16)]"
       }`}
     >
       {/* Signature Heritage Maroon & Saffron Left Accent Spine */}
@@ -492,9 +554,11 @@ export const UniversalServiceRow = ({
         className={`absolute left-0 top-0 bottom-0 w-1.5 rounded-l-2xl transition-colors duration-200 ${
           isGrey
             ? "bg-stone-300"
-            : isCheckedInCart
-              ? "bg-gradient-to-b from-[#900000] via-amber-500 to-[#900000]"
-              : "bg-gradient-to-b from-[#900000]/80 to-amber-500/70 group-hover:from-[#900000] group-hover:to-amber-500"
+            : hasAnyFieldError
+              ? "bg-gradient-to-b from-red-600 via-amber-500 to-red-600"
+              : isCheckedInCart
+                ? "bg-gradient-to-b from-[#900000] via-amber-500 to-[#900000]"
+                : "bg-gradient-to-b from-[#900000]/80 to-amber-500/70 group-hover:from-[#900000] group-hover:to-amber-500"
         }`}
       />
 
@@ -570,8 +634,8 @@ export const UniversalServiceRow = ({
         </div>
       </div>
 
-      {/* Middle Action Strip: Conditional Slot Pickers & Modifiers */}
-      <div className="flex flex-wrap lg:flex-nowrap items-center justify-start lg:justify-end gap-2.5 shrink-0">
+      {/* Middle Action Strip: Conditional Slot Pickers & Field-Level Inline Errors */}
+      <div className="flex flex-wrap lg:flex-nowrap items-start lg:items-center justify-start lg:justify-end gap-2.5 shrink-0">
         {/* Facility Tier (`Select Type`) Dropdown */}
         {isFacilityMode &&
           !isGrey &&
@@ -666,131 +730,191 @@ export const UniversalServiceRow = ({
 
         {/* Facility Shift Overlap / Temple Hours Error */}
         {isFacilityMode && !isGrey && facilityControl.timeError && (
-          <p className="text-[11px] font-semibold text-red-600">
-            {facilityControl.timeError}
-          </p>
+          <InlineFieldError message={facilityControl.timeError} />
         )}
 
-        {/* Diety Dropdown */}
+        {/* Diety Dropdown + Inline Diety Validation Error */}
         {isDietyDropdownVisible && (
-          <select
-            value={selectedDiety}
-            onChange={(e) => updateSelectedDiety(serviceKey, e.target.value)}
-            disabled={isDietiesLoading}
-            aria-label="Select Diety"
-            className={`h-9 min-w-[148px] rounded-xl border px-3 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[#900000]/20 focus:border-[#900000] cursor-pointer ${
-              selectedDiety
-                ? "bg-amber-50/80 border-amber-400/70 text-[#900000]"
-                : "bg-[#FAF6F0] border-amber-900/15 text-gray-800 hover:border-amber-400"
-            }`}
-          >
-            <option value="">--select diety--</option>
-            {dietyOptions.map((name, i) => (
-              <option key={`${name}-${i}`} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        )}
-
-        {/* Date Selector Trigger */}
-        {isDTVisible && (
-          <button
-            type="button"
-            disabled={isSlotLoading}
-            onClick={handleDateTap}
-            title={
-              selectedDates.length > 0 ? "Click to change date" : "Choose Date"
-            }
-            className={`h-9 px-3 rounded-xl border text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
-              selectedDates.length > 0
-                ? "bg-amber-50/80 border-amber-400/70 text-[#900000]"
-                : "bg-[#FAF6F0] border-amber-900/15 text-gray-700 hover:bg-amber-50 hover:border-amber-400"
-            }`}
-          >
-            <svg
-              className="w-3.5 h-3.5 text-[#900000] shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            <span>{dateButtonLabel}</span>
-          </button>
-        )}
-
-        {/* Time Selector Trigger */}
-        {isTimeVisible && (
-          <button
-            type="button"
-            onClick={handleTimeTap}
-            title={selectedTime ? "Click to change time" : "Choose Time"}
-            className={`h-9 px-3 rounded-xl border text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              selectedTime
-                ? "bg-amber-50/80 border-amber-400/70 text-[#900000]"
-                : "bg-[#FAF6F0] border-amber-900/15 text-gray-700 hover:bg-amber-50 hover:border-amber-400"
-            }`}
-          >
-            <svg
-              className="w-3.5 h-3.5 text-[#900000] shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-            <span>{selectedTime || "Choose Time"}</span>
-          </button>
-        )}
-
-        {/* Custom Amount Input Box */}
-        {isCustomAmount && (
-          <div className="relative">
-            <span className="absolute left-3 top-2.5 text-xs font-bold text-amber-700">
-              {currencySymbol}
-            </span>
-            <input
-              type="number"
-              min="1"
-              step="any"
-              aria-label={`Offering Amount (${currencySymbol})`}
-              value={
-                customAmountMap[serviceKey] !== undefined
-                  ? customAmountMap[serviceKey]
-                  : isCheckedInCart && cartItem?.amount > 0
-                    ? String(cartItem.amount)
-                    : ""
+          <div className="flex flex-col items-start">
+            <select
+              value={selectedDiety}
+              onChange={(e) => updateSelectedDiety(serviceKey, e.target.value)}
+              disabled={isDietiesLoading}
+              aria-label="Select Diety"
+              aria-invalid={Boolean(fieldErrors.diety)}
+              aria-describedby={
+                fieldErrors.diety ? `row-diety-err-${serviceKey}` : undefined
               }
-              onChange={(e) => {
-                const nextVal = e.target.value;
-                updateCustomAmount(serviceKey, nextVal);
-                const parsedNext = parseFloat(nextVal);
-                if (
-                  isCheckedInCart &&
-                  Number.isFinite(parsedNext) &&
-                  parsedNext > 0 &&
-                  typeof insertItem === "function"
-                ) {
-                  insertItem({
-                    ...cartItem,
-                    id: serviceKey,
-                    amount: parsedNext,
-                  });
+              className={`h-9 min-w-[148px] rounded-xl border px-3 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 cursor-pointer ${
+                fieldErrors.diety
+                  ? "bg-red-50/70 border-red-500 text-red-900 focus:ring-red-500/20 focus:border-red-600"
+                  : selectedDiety
+                    ? "bg-amber-50/80 border-amber-400/70 text-[#900000] focus:ring-[#900000]/20 focus:border-[#900000]"
+                    : "bg-[#FAF6F0] border-amber-900/15 text-gray-800 hover:border-amber-400 focus:ring-[#900000]/20 focus:border-[#900000]"
+              }`}
+            >
+              <option value="">--select diety--</option>
+              {dietyOptions.map((name, i) => (
+                <option key={`${name}-${i}`} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <InlineFieldError
+              id={`row-diety-err-${serviceKey}`}
+              message={fieldErrors.diety}
+            />
+          </div>
+        )}
+
+        {/* Date Selector Trigger + Inline Date Validation Error */}
+        {isDTVisible && (
+          <div className="flex flex-col items-start">
+            <button
+              type="button"
+              disabled={isSlotLoading}
+              onClick={handleDateTap}
+              aria-invalid={Boolean(fieldErrors.date)}
+              aria-describedby={
+                fieldErrors.date ? `row-date-err-${serviceKey}` : undefined
+              }
+              title={
+                selectedDates.length > 0
+                  ? "Click to change date"
+                  : "Choose Date"
+              }
+              className={`h-9 px-3 rounded-xl border text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
+                fieldErrors.date
+                  ? "bg-red-50/70 border-red-500 text-red-700 ring-2 ring-red-500/15"
+                  : selectedDates.length > 0
+                    ? "bg-amber-50/80 border-amber-400/70 text-[#900000]"
+                    : "bg-[#FAF6F0] border-amber-900/15 text-gray-700 hover:bg-amber-50 hover:border-amber-400"
+              }`}
+            >
+              <svg
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  fieldErrors.date ? "text-red-600" : "text-[#900000]"
+                }`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+              <span>{dateButtonLabel}</span>
+            </button>
+            <InlineFieldError
+              id={`row-date-err-${serviceKey}`}
+              message={fieldErrors.date}
+            />
+          </div>
+        )}
+
+        {/* Time Selector Trigger + Inline Time Validation Error */}
+        {isTimeVisible && (
+          <div className="flex flex-col items-start">
+            <button
+              type="button"
+              onClick={handleTimeTap}
+              aria-invalid={Boolean(fieldErrors.time)}
+              aria-describedby={
+                fieldErrors.time ? `row-time-err-${serviceKey}` : undefined
+              }
+              title={selectedTime ? "Click to change time" : "Choose Time"}
+              className={`h-9 px-3 rounded-xl border text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                fieldErrors.time
+                  ? "bg-red-50/70 border-red-500 text-red-700 ring-2 ring-red-500/15"
+                  : selectedTime
+                    ? "bg-amber-50/80 border-amber-400/70 text-[#900000]"
+                    : "bg-[#FAF6F0] border-amber-900/15 text-gray-700 hover:bg-amber-50 hover:border-amber-400"
+              }`}
+            >
+              <svg
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  fieldErrors.time ? "text-red-600" : "text-[#900000]"
+                }`}
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <span>{selectedTime || "Choose Time"}</span>
+            </button>
+            <InlineFieldError
+              id={`row-time-err-${serviceKey}`}
+              message={fieldErrors.time}
+            />
+          </div>
+        )}
+
+        {/* Custom Amount Input Box + Inline Amount Validation Error */}
+        {isCustomAmount && (
+          <div className="flex flex-col items-start">
+            <div className="relative">
+              <span
+                className={`absolute left-3 top-2.5 text-xs font-bold ${
+                  fieldErrors.amount ? "text-red-600" : "text-amber-700"
+                }`}
+              >
+                {currencySymbol}
+              </span>
+              <input
+                type="number"
+                min="1"
+                step="any"
+                aria-label={`Offering Amount (${currencySymbol})`}
+                aria-invalid={Boolean(fieldErrors.amount)}
+                aria-describedby={
+                  fieldErrors.amount
+                    ? `row-amount-err-${serviceKey}`
+                    : undefined
                 }
-              }}
-              placeholder="Enter custom amount"
-              className="h-9 w-40 pl-7 pr-3 text-xs font-semibold text-gray-800 bg-[#FAF6F0] border border-amber-900/15 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#900000]/25 focus:border-[#900000] focus:bg-white transition-all"
+                value={
+                  customAmountMap[serviceKey] !== undefined
+                    ? customAmountMap[serviceKey]
+                    : isCheckedInCart && cartItem?.amount > 0
+                      ? String(cartItem.amount)
+                      : ""
+                }
+                onChange={(e) => {
+                  const nextVal = e.target.value;
+                  updateCustomAmount(serviceKey, nextVal);
+                  const parsedNext = parseFloat(nextVal);
+                  if (
+                    isCheckedInCart &&
+                    Number.isFinite(parsedNext) &&
+                    parsedNext > 0 &&
+                    typeof insertItem === "function"
+                  ) {
+                    insertItem({
+                      ...cartItem,
+                      id: serviceKey,
+                      amount: parsedNext,
+                    });
+                  }
+                }}
+                placeholder="Enter custom amount"
+                className={`h-9 w-40 pl-7 pr-3 text-xs font-semibold rounded-xl border focus:outline-none focus:ring-2 transition-all ${
+                  fieldErrors.amount
+                    ? "bg-red-50/70 border-red-500 text-red-900 placeholder:text-red-400 focus:ring-red-500/20 focus:border-red-600"
+                    : "bg-[#FAF6F0] border-amber-900/15 text-gray-800 focus:ring-[#900000]/25 focus:border-[#900000] focus:bg-white"
+                }`}
+              />
+            </div>
+            <InlineFieldError
+              id={`row-amount-err-${serviceKey}`}
+              message={fieldErrors.amount}
             />
           </div>
         )}
