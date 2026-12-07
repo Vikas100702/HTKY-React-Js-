@@ -367,6 +367,39 @@ const GalleryDetailPage = lazy(() =>
   })),
 );
 
+// Policy Pages
+
+const PrivacyPolicyPage = lazy(() =>
+  import("./components/layout/Footer/PrivacyPolicy").then((m) => ({
+    default: m.PrivacyPolicy,
+  })),
+);
+
+const TermsOfUsePage = lazy(() =>
+  import("./components/layout/Footer/TermsOfUse").then((m) => ({
+    default: m.TermsOfUse,
+  })),
+);
+
+const SecurityPage = lazy(() =>
+  import("./components/layout/Footer/Security").then((m) => ({
+    default: m.Security,
+  })),
+);
+
+const CopyrightPage = lazy(() =>
+  import("./components/layout/Footer/Copyright").then((m) => ({
+    default: m.Copyright,
+  })),
+);
+
+// Contact Us Page
+const ContactUsPage = lazy(() =>
+  import("./components/layout/Footer/ContactUs").then((m) => ({
+    default: m.ContactUs,
+  })),
+);
+
 // ROUTER CONFIGURATION (100% Powered by ROUTES)
 const router = createBrowserRouter([
   {
@@ -646,11 +679,9 @@ const router = createBrowserRouter([
       {
         path: toRelativeRoute(ROUTES.calendar),
         element: (
-          <AuthGuard>
-            <Suspense fallback={<RouteSuspenseFallback />}>
-              <CalendarPage />
-            </Suspense>
-          </AuthGuard>
+          <Suspense fallback={<RouteSuspenseFallback />}>
+            <CalendarPage />
+          </Suspense>
         ),
       },
       {
@@ -678,11 +709,13 @@ const router = createBrowserRouter([
       {
         path: toRelativeRoute(ROUTES.facilities),
         element: (
-          <ErrorBoundary name="FacilitiesPage">
-            <Suspense fallback={<RouteSuspenseFallback />}>
-              <FacilitiesPage />
-            </Suspense>
-          </ErrorBoundary>
+          <AuthGuard>
+            <ErrorBoundary name="FacilitiesPage">
+              <Suspense fallback={<RouteSuspenseFallback />}>
+                <FacilitiesPage />
+              </Suspense>
+            </ErrorBoundary>
+          </AuthGuard>
         ),
       },
 
@@ -690,11 +723,11 @@ const router = createBrowserRouter([
       {
         path: toRelativeRoute(ROUTES.allClasses),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AllClassesPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AllClassesPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
 
@@ -702,41 +735,41 @@ const router = createBrowserRouter([
       {
         path: toRelativeRoute(ROUTES.volunteerSignUp),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="VolunteerSignupPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <VolunteerSignupPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.seniorPage),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="SeniorProgramPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <SeniorProgramPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.griefSupport),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="GriefSupportPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <GriefSupportPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.lostAndFound),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="LostFoundPage" >
             <Suspense fallback={<RouteSuspenseFallback />}>
               <LostFoundPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
 
@@ -744,81 +777,81 @@ const router = createBrowserRouter([
       {
         path: toRelativeRoute(ROUTES.aboutTemple),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AboutTemplePage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AboutTemplePage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.aboutDeities),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AboutDeityPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AboutDeityPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.aboutPriests),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AboutPriestPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AboutPriestPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.landDonors),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AboutLandDonorPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AboutLandDonorPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.committeeMembers),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AboutBoardCommitteePage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AboutBoardCommitteePage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.etiquetteAndVisits),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AboutEtiquetteVisitsPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AboutEtiquetteVisitsPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.jainSangh),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AboutJainSanghPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AboutJainSanghPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
       {
         path: toRelativeRoute(ROUTES.shirsiSaiSatsang),
         element: (
-          <AuthGuard>
+          <ErrorBoundary name="AboutShirdiSaiSatsangPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <AboutShirdiSaiSatsangPage />
             </Suspense>
-          </AuthGuard>
+          </ErrorBoundary>
         ),
       },
 
@@ -839,6 +872,60 @@ const router = createBrowserRouter([
           <ErrorBoundary name="GalleryDetailPage">
             <Suspense fallback={<RouteSuspenseFallback />}>
               <GalleryDetailPage />
+            </Suspense>
+          </ErrorBoundary>
+        ),
+      },
+
+      // Policy Pages
+      {
+        path: toRelativeRoute(ROUTES.privacyPolicy),
+        element: (
+          <ErrorBoundary name="PrivacyPolicyPage">
+            <Suspense fallback={<RouteSuspenseFallback />}>
+              <PrivacyPolicyPage />
+            </Suspense>
+          </ErrorBoundary>
+        ),
+      },
+      {
+        path: toRelativeRoute(ROUTES.termsOfUse),
+        element: (
+          <ErrorBoundary name="TermsOfUsePage">
+            <Suspense fallback={<RouteSuspenseFallback />}>
+              <TermsOfUsePage />
+            </Suspense>
+          </ErrorBoundary>
+        ),
+      },
+      {
+        path: toRelativeRoute(ROUTES.security),
+        element: (
+          <ErrorBoundary name="SecurityPage">
+            <Suspense fallback={<RouteSuspenseFallback />}>
+              <SecurityPage />
+            </Suspense>
+          </ErrorBoundary>
+        ),
+      },
+      {
+        path: toRelativeRoute(ROUTES.copyright),
+        element: (
+          <ErrorBoundary name="CopyrightPage">
+            <Suspense fallback={<RouteSuspenseFallback />}>
+              <CopyrightPage />
+            </Suspense>
+          </ErrorBoundary>
+        ),
+      },
+
+      // Contact Us Page
+      {
+        path: toRelativeRoute(ROUTES.contactUs),
+        element: (
+          <ErrorBoundary name="ContactUsPage">
+            <Suspense fallback={<RouteSuspenseFallback />}>
+              <ContactUsPage />
             </Suspense>
           </ErrorBoundary>
         ),
