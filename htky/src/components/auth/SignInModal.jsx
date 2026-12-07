@@ -8,10 +8,14 @@ import {
   RefreshCw,
   Mail,
   Phone,
+  ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { PhoneInputField } from "../ui/PhoneInputField";
 import { useSignInController } from "../../hooks/queries/Auth/useSignInController";
 import { useModalStore } from "../../store/useModalStore";
+import { APP_COLORS } from "../../constants/appColors";
+import { APP_FONTS } from "../../constants/appTheme";
 import logo from "../../assets/logo.png";
 
 const SignInModalContent = ({
@@ -35,6 +39,9 @@ const SignInModalContent = ({
   const isPhoneDead = activeField === "email";
 
   const openModal = useModalStore((state) => state.openModal);
+
+  const primaryColor = APP_COLORS?.primary || "#900000";
+  const secondaryColor = APP_COLORS?.secondary || "#F59E0B";
 
   const {
     handleSignInSequence,
@@ -167,10 +174,11 @@ const SignInModalContent = ({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-950/65 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="signin-modal-title"
+      style={{ fontFamily: APP_FONTS?.body }}
     >
       <div
         className="fixed inset-0 cursor-pointer"
@@ -178,100 +186,149 @@ const SignInModalContent = ({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 w-full max-w-[400px] bg-white bg-[url('/src/assets/bg-card.png')] bg-cover bg-center shadow-2xl animate-in zoom-in-95 duration-200 rounded-md border border-gray-200">
+      <div className="relative z-10 w-full max-w-[430px] overflow-hidden rounded-2xl border border-amber-200/90 bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] shadow-[0_24px_60px_-15px_rgba(41,0,0,0.45)] animate-in zoom-in-95 duration-200">
+        {/* Top Heritage Maroon & Saffron Gold Accent Spine */}
+        <div
+          className="h-1.5 w-full"
+          style={{
+            background: `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 50%, ${primaryColor} 100%)`,
+          }}
+        />
+
+        {/* Close Button */}
         <button
           onClick={handleClose}
           type="button"
           disabled={isLoading}
-          className="absolute top-3 right-3 text-gray-500 hover:text-gray-800 bg-white/60 hover:bg-gray-100 p-1.5 rounded-full transition-all focus:outline-none disabled:opacity-50"
+          className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-full border border-amber-200/80 bg-white/90 text-stone-500 transition-all hover:border-[#900000]/30 hover:bg-red-50 hover:text-[#900000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-50 cursor-pointer"
           aria-label="Close sign in dialog"
         >
-          <X className="w-5 h-5 stroke-[2]" />
+          <X className="w-4 h-4 stroke-[2.25]" />
         </button>
 
-        <div className="p-8 flex flex-col items-center">
-          {logoUrl ? (
-            <img
-              src={logoUrl}
-              alt="HTKY Logo"
-              className="w-24 h-24 object-contain mb-2 drop-shadow-sm"
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
-          ) : (
-            <img
-              src={logo}
-              alt=""
-              className="w-20 h-20 object-contain shrink-0"
-            />
-          )}
+        <div className="px-6 py-7 sm:px-8 sm:py-8 flex flex-col items-center">
+          {/* Circular Framed Temple Crest */}
+          <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full border border-amber-300/80 bg-white p-1.5 shadow-sm ring-4 ring-[#FEF3C7]/60">
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt="Hindu Temple of Kentucky Logo"
+                className="h-full w-full object-contain"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            ) : (
+              <img
+                src={logo}
+                alt="Hindu Temple of Kentucky Logo"
+                className="h-full w-full object-contain shrink-0"
+              />
+            )}
+          </div>
+
+          {/* Devotee Portal Pill */}
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-[#FEF3C7]/85 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.16em]"
+            style={{ color: primaryColor }}
+          >
+            <Sparkles className="w-3 h-3" aria-hidden="true" />
+            <span>Devotee Portal</span>
+          </span>
 
           <h2
             id="signin-modal-title"
-            className="text-[#900000] text-lg font-black font-sans uppercase tracking-widest mt-1 mb-1"
+            className="mt-2 text-2xl font-extrabold tracking-tight"
+            style={{ color: primaryColor, fontFamily: APP_FONTS?.heading }}
           >
-            {isOtpSent ? "VERIFY OTP" : "SIGN IN"}
+            {isOtpSent ? "Verify Security Code" : "Welcome Back"}
           </h2>
-          <div className="w-24 h-[1px] bg-amber-400 mb-4" />
 
+          <p className="mt-1 text-center text-xs text-stone-500">
+            {isOtpSent
+              ? "Enter the 6-digit verification code sent to your account."
+              : "Sign in with your registered email or mobile number."}
+          </p>
+
+          <div
+            className="mt-3 mb-5 h-1 w-16 rounded-full"
+            style={{ backgroundColor: secondaryColor }}
+          />
+
+          {/* Error Alert */}
           {error && (
-            <div className="w-full flex items-start gap-2 bg-red-50 text-red-700 p-3 rounded-md border border-red-100 mb-4 animate-in slide-in-from-top-2">
-              <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-              <p className="text-xs font-medium leading-tight">{error}</p>
+            <div
+              role="alert"
+              className="w-full flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/90 p-3 text-red-700 mb-4 animate-in slide-in-from-top-2"
+            >
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+              <p className="text-xs font-semibold leading-snug">{error}</p>
             </div>
           )}
 
+          {/* Unregistered Account Info Alert */}
           {registrationMsg && (
-            <div className="w-full flex items-start gap-2 bg-blue-50 text-blue-800 p-3 rounded-md border border-blue-100 mb-4 animate-in slide-in-from-top-2">
-              <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
-              <div className="text-xs font-medium leading-tight">
-                {registrationMsg}
+            <div
+              role="status"
+              className="w-full flex items-start gap-2.5 rounded-xl border border-amber-300/80 bg-[#FEF3C7]/70 p-3.5 text-stone-800 mb-4 animate-in slide-in-from-top-2"
+            >
+              <Info
+                className="w-4 h-4 mt-0.5 shrink-0"
+                style={{ color: primaryColor }}
+              />
+              <div className="text-xs font-medium leading-snug">
+                <p>{registrationMsg}</p>
                 <button
                   type="button"
                   onClick={handleSwitchToRegister}
-                  className="block mt-1.5 font-bold underline hover:text-blue-900 transition-colors cursor-pointer text-left"
+                  className="mt-1.5 inline-flex items-center font-extrabold underline transition-opacity hover:opacity-80 cursor-pointer"
+                  style={{ color: primaryColor }}
                 >
-                  Click here to Register
+                  Create a Devotee Account →
                 </button>
               </div>
             </div>
           )}
 
-          <form
-            className="w-full flex flex-col items-center"
-            onSubmit={handleFormSubmit}
-          >
-            <button
-              type="button"
-              tabIndex={-1}
-              className="w-full bg-[#900000] text-white text-[15px] font-semibold py-2.5 rounded shadow-sm mb-5 cursor-default focus:outline-none"
-            >
-              Devotee
-            </button>
-
+          <form className="w-full flex flex-col" onSubmit={handleFormSubmit}>
             {isOtpSent ? (
-              <div className="w-full flex flex-col items-center animate-in fade-in duration-200">
-                <div className="w-full flex items-center justify-between text-xs text-gray-600 mb-2 px-1">
-                  <span className="flex items-center gap-1 font-medium truncate max-w-[240px]">
+              <div className="w-full flex flex-col animate-in fade-in duration-200">
+                {/* Active OTP Target Banner */}
+                <div className="w-full flex items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-[#FEF3C7]/45 px-3.5 py-2.5 text-xs text-stone-700 mb-4">
+                  <span className="flex items-center gap-2 font-semibold truncate">
                     {otpChannel === "email" ? (
-                      <Mail className="w-3.5 h-3.5 text-[#900000] shrink-0" />
+                      <Mail
+                        className="w-4 h-4 shrink-0"
+                        style={{ color: primaryColor }}
+                      />
                     ) : (
-                      <Phone className="w-3.5 h-3.5 text-[#900000] shrink-0" />
+                      <Phone
+                        className="w-4 h-4 shrink-0"
+                        style={{ color: primaryColor }}
+                      />
                     )}
-                    {otpTarget}
+                    <span className="truncate">{otpTarget}</span>
                   </span>
                   <button
                     type="button"
                     onClick={handleChangeTarget}
                     disabled={isLoading}
-                    className="text-[#900000] font-bold hover:underline ml-2 shrink-0 disabled:opacity-50"
+                    className="font-extrabold hover:underline shrink-0 disabled:opacity-50 cursor-pointer"
+                    style={{ color: primaryColor }}
                   >
                     Change
                   </button>
                 </div>
 
+                <label
+                  htmlFor="signin-otp-input"
+                  className="block text-[11px] font-extrabold uppercase tracking-wider text-stone-700 mb-1.5"
+                >
+                  6-Digit Verification Code *
+                </label>
+
                 <input
+                  id="signin-otp-input"
                   ref={otpInputRef}
                   type="text"
                   inputMode="numeric"
@@ -281,23 +338,24 @@ const SignInModalContent = ({
                   onChange={(e) =>
                     setOtpCode(e.target.value.replace(/\D/g, ""))
                   }
-                  placeholder="Enter 6-digit OTP"
+                  placeholder="• • • • • •"
                   disabled={isLoading}
-                  className="w-full border border-gray-300 rounded px-3 py-2.5 text-center text-lg tracking-[0.3em] font-semibold text-gray-800 placeholder-gray-400 placeholder:tracking-normal placeholder:font-normal placeholder:text-sm focus:outline-none focus:border-[#900000] focus:ring-1 focus:ring-[#900000] transition-colors mb-3 bg-white/95 disabled:bg-gray-100 disabled:opacity-70"
+                  className="w-full rounded-xl border border-amber-900/20 bg-white px-4 py-3 text-center text-xl tracking-[0.35em] font-extrabold text-stone-900 placeholder:text-stone-300 placeholder:tracking-[0.25em] focus:border-[#900000] focus:outline-none focus:ring-2 focus:ring-[#900000]/20 transition-all mb-3 disabled:bg-stone-100 disabled:opacity-70"
                 />
 
                 {otpChannel === "email" && (
-                  <div className="w-full flex justify-end mb-6 px-1">
+                  <div className="w-full flex justify-end mb-5 px-0.5">
                     <button
                       type="button"
                       onClick={handleResendOtp}
                       disabled={isLoading}
-                      className="flex items-center gap-1 text-xs text-[#900000] font-semibold hover:underline disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold hover:underline disabled:opacity-50 cursor-pointer"
+                      style={{ color: primaryColor }}
                     >
                       <RefreshCw
-                        className={`w-3 h-3 ${isSendingOtp ? "animate-spin" : ""}`}
+                        className={`w-3.5 h-3.5 ${isSendingOtp ? "animate-spin" : ""}`}
                       />
-                      Resend Code
+                      <span>Resend Code</span>
                     </button>
                   </div>
                 )}
@@ -305,12 +363,16 @@ const SignInModalContent = ({
                 <button
                   type="submit"
                   disabled={isLoading || otpCode.trim().length < 4}
-                  className="relative flex items-center justify-center bg-[#900000] hover:bg-[#7a0000] text-white text-[15px] font-semibold py-2 px-8 rounded-md shadow-md transition-all mb-4 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-[#900000] disabled:bg-[#7a0000] disabled:opacity-60 disabled:cursor-not-allowed w-44 h-10 cursor-pointer"
+                  className="mt-1 flex w-full h-11 items-center justify-center gap-2 rounded-xl px-6 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
+                  style={{ backgroundColor: primaryColor }}
                 >
                   {isVerifyingOtp ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
-                    "VERIFY & LOGIN"
+                    <>
+                      <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+                      <span>Verify & Login</span>
+                    </>
                   )}
                 </button>
 
@@ -318,48 +380,78 @@ const SignInModalContent = ({
                   type="button"
                   onClick={handleChangeTarget}
                   disabled={isLoading}
-                  className="flex items-center gap-1 text-xs text-gray-600 hover:text-gray-900 transition-colors mb-2 disabled:opacity-50 cursor-pointer"
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-stone-900 transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  Back to Sign In options
+                  <span>Back to Sign In options</span>
                 </button>
               </div>
             ) : (
               <>
+                {/* Email Input Card */}
                 <div
                   onClick={handleEmailTap}
-                  className={`w-full mb-4 transition-opacity duration-200 ${
-                    isEmailDead ? "opacity-40 cursor-pointer" : "opacity-100"
+                  className={`w-full transition-all duration-200 ${
+                    isEmailDead ? "opacity-45 cursor-pointer" : "opacity-100"
                   }`}
                 >
                   <div className={isEmailDead ? "pointer-events-none" : ""}>
-                    <input
-                      ref={emailInputRef}
-                      type="email"
-                      name="email"
-                      value={email}
-                      onChange={handleEmailChange}
-                      placeholder="Enter your email Id."
-                      disabled={isLoading}
-                      className="w-full border border-gray-300 rounded px-3 py-2.5 text-[15px] text-gray-800 placeholder-gray-500 focus:outline-none focus:border-[#900000] focus:ring-1 focus:ring-[#900000] transition-colors bg-white/95 disabled:bg-gray-100 disabled:opacity-70"
-                    />
+                    <label
+                      htmlFor="signin-email-input"
+                      className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-stone-700 mb-1.5"
+                    >
+                      <span>Email Address</span>
+                      {isEmailDead && (
+                        <span className="text-[10px] font-semibold normal-case text-amber-700">
+                          Click to use email instead
+                        </span>
+                      )}
+                    </label>
+                    <div className="relative">
+                      <Mail
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="signin-email-input"
+                        ref={emailInputRef}
+                        type="email"
+                        name="email"
+                        value={email}
+                        onChange={handleEmailChange}
+                        placeholder="devotee@example.com"
+                        disabled={isLoading}
+                        className="w-full rounded-xl border border-amber-900/15 bg-white pl-10 pr-4 py-3 text-sm font-medium text-stone-800 placeholder:text-stone-400 focus:border-[#900000]/60 focus:outline-none focus:ring-2 focus:ring-[#900000]/20 transition-all disabled:bg-stone-100 disabled:opacity-70"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-center w-full mb-4">
-                  <span className="text-gray-900 text-[14px] font-medium px-2 bg-white/50 rounded">
-                    --OR--
+                {/* Divider */}
+                <div className="relative flex items-center justify-center w-full my-4">
+                  <div className="w-full border-t border-amber-200/80" />
+                  <span className="relative bg-[#FFFDF9] px-3 text-[11px] font-extrabold uppercase tracking-widest text-stone-400">
+                    OR
                   </span>
                 </div>
 
+                {/* Phone Input Card */}
                 <div
                   ref={phoneContainerRef}
                   onClick={handlePhoneTap}
-                  className={`w-full mb-8 relative z-50 transition-opacity duration-200 ${
-                    isPhoneDead ? "opacity-40 cursor-pointer" : "opacity-100"
+                  className={`w-full mb-6 relative z-50 transition-all duration-200 ${
+                    isPhoneDead ? "opacity-45 cursor-pointer" : "opacity-100"
                   }`}
                 >
                   <div className={isPhoneDead ? "pointer-events-none" : ""}>
+                    <label className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-stone-700 mb-1.5">
+                      <span>Mobile Number</span>
+                      {isPhoneDead && (
+                        <span className="text-[10px] font-semibold normal-case text-amber-700">
+                          Click to use phone instead
+                        </span>
+                      )}
+                    </label>
                     <PhoneInputField
                       name="phone"
                       value={phone}
@@ -369,30 +461,34 @@ const SignInModalContent = ({
                   </div>
                 </div>
 
-                <div id="recaptcha-container"></div>
+                <div id="recaptcha-container" />
 
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="relative flex items-center justify-center bg-[#900000] hover:bg-[#7a0000] text-white text-[15px] font-semibold py-2 px-12 rounded-md shadow-md transition-all mb-6 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-[#900000] disabled:bg-[#7a0000] disabled:cursor-not-allowed w-40 h-10 cursor-pointer"
+                  className="flex w-full h-11 items-center justify-center rounded-xl px-6 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer"
+                  style={{ backgroundColor: primaryColor }}
                 >
                   {isSendingOtp || isLoading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
-                    "LOGIN"
+                    "Continue to Sign In"
                   )}
                 </button>
 
-                <p className="text-[14px] text-gray-900 font-medium">
-                  New User?{" "}
-                  <button
-                    type="button"
-                    onClick={handleSwitchToRegister}
-                    className="text-[#900000] font-bold hover:underline transition-all ml-1 cursor-pointer"
-                  >
-                    Register
-                  </button>
-                </p>
+                <div className="mt-5 pt-4 border-t border-amber-200/60 text-center">
+                  <p className="text-xs sm:text-[13px] font-medium text-stone-600">
+                    New to Hindu Temple of Kentucky?{" "}
+                    <button
+                      type="button"
+                      onClick={handleSwitchToRegister}
+                      className="font-extrabold hover:underline transition-all ml-1 cursor-pointer"
+                      style={{ color: primaryColor }}
+                    >
+                      Register Now
+                    </button>
+                  </p>
+                </div>
               </>
             )}
           </form>
