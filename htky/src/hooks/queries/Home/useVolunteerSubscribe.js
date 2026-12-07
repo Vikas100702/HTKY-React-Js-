@@ -11,6 +11,8 @@ import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
 import { ROUTES } from '../../../constants/routes';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { encodeBase64, decodeBase64 } from '../../../utils/base64';
+import volunteerImg from '../../../assets/DSC0114.jpg';
+import subscribeImg from '../../../assets/Subscribe.jpg';
 
 /**
  * Fallback static data in array of objects format for buttons.
@@ -20,7 +22,7 @@ const VOLUNTEER_SUBSCRIBE_DATA = [
         id: 'volunteerSubscribe-01',
         title: 'Volunteer Registration',
         description: 'We are excited to have you join us as a volunteer at the Hindu Temple of Kentucky (HTKY). Please complete the form below to register as a volunteer. Your participation is highly appreciated!',
-        imageUrl: '/src/assets/DSC0114.jpg',
+        imageUrl: volunteerImg,
         buttons: [
             { label: 'Register', path: `${ROUTES.volunteerSignUp}` }
         ]
@@ -29,7 +31,7 @@ const VOLUNTEER_SUBSCRIBE_DATA = [
         id: 'volunteerSubscribe-02',
         title: 'Subscribe',
         description: 'Join our community and be the first to know about our new updates. To learn more about HTKY monthly events and special occasions, please subscribe to the HTKY mailing list.',
-        imageUrl: '/src/assets/Subscribe.jpg',
+        imageUrl: subscribeImg,
         buttons: [
             { label: 'SUBSCRIBE', path: '' }
         ]
