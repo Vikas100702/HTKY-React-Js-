@@ -10,7 +10,7 @@
 
 import { apiClient } from '../api/client';
 import { ENDPOINTS } from '../constants/apiConstants';
-import { ENV_CONFIG } from '../config/envConfig';
+import { ENV_CONFIG } from '@shared/config/envConfig';
 import { decodeBase64 } from '../utils/base64';
 import { detectCardType, encryptVaapField } from '../utils/md5';
 
