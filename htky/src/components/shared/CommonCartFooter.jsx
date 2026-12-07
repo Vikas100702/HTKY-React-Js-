@@ -1,16 +1,10 @@
-/**
- * @file htky/src/components/shared/CommonCartFooter.jsx
- * @description Flicker-free, responsive High-Contrast Deep Maroon Floating Cart Summary Bar for HTKY.
- * Keeps mobile view compact and overlap-free by using a concise single-line label and
- * right-aligned CTA button on narrow screens (`< 640px`), while preserving the full
- * descriptive readout on `sm:` and larger viewports.
- */
-
 import { useNavigate } from "react-router-dom";
-import { ShoppingBag, ArrowRight } from "lucide-react";
+import { ShoppingCart, ChevronRight } from "lucide-react";
 import { useCartStore } from "../../store/useCartStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useModalStore } from "../../store/useModalStore";
+import { APP_COLORS } from "../../constants/appColors";
+import { APP_FONTS } from "../../constants/appTheme";
 
 export const CommonCartFooter = ({
   checkoutPath = "/checkout",
@@ -22,11 +16,15 @@ export const CommonCartFooter = ({
   // Global Stores
   const totalCount = useCartStore((state) => state.totalCount);
   const totalAmount = useCartStore((state) => state.totalAmount);
-  const currencySymbol = useCartStore((state) => state.currencySymbol || "$");
+  const currencySymbol = useCartStore((state) => state.currencySymbol);
   const showToast = useCartStore((state) => state.showToast);
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const openModal = useModalStore((state) => state.openModal);
+
+  const primaryColor = APP_COLORS?.primary;
+  const secondaryColor = APP_COLORS?.secondary;
+  const hasItems = totalCount > 0;
 
   const handleProceedToCheckout = () => {
     if (totalCount === 0) {
@@ -35,8 +33,6 @@ export const CommonCartFooter = ({
           "Please select at least one service or offering to proceed.",
           "warning",
         );
-      } else {
-        alert("Please select at least one service or offering to proceed.");
       }
       return;
     }
@@ -55,67 +51,113 @@ export const CommonCartFooter = ({
   };
 
   return (
-    <div className="sticky bottom-3 sm:bottom-4 z-40 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-6 pointer-events-none">
+    <div
+      className="fixed bottom-4 right-4 sm:bottom-5 sm:right-6 z-40 pointer-events-none"
+      style={{ fontFamily: APP_FONTS?.body }}
+    >
       <aside
         role="region"
         aria-label="Shopping Cart Summary"
-        className="pointer-events-auto w-full rounded-2xl border-2 border-amber-400/75 bg-gradient-to-r from-[#4A0404] via-[#7A0000] to-[#4A0404] text-white shadow-[0_14px_34px_-6px_rgba(43,0,0,0.55)] px-3.5 py-2.5 sm:px-6 sm:py-3.5 transition-shadow duration-200"
+        className="pointer-events-auto"
       >
-        <div className="flex items-center justify-between gap-3 sm:gap-4">
-          {/* Cart Item Count & Total */}
-          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
-            <div className="relative h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/10 border border-amber-300/45 flex items-center justify-center text-amber-300 shrink-0">
-              <ShoppingBag
-                className="w-4 h-4 sm:w-5 sm:h-5"
-                aria-hidden="true"
-              />
+        <button
+          type="button"
+          onClick={handleProceedToCheckout}
+          disabled={!hasItems}
+          aria-disabled={!hasItems}
+          aria-label={
+            hasItems
+              ? `${buttonLabel}: ${totalCount} ${
+                  totalCount === 1 ? "offering" : "offerings"
+                }, ${currencySymbol}${Number(totalAmount || 0).toFixed(2)}`
+              : "Cart is empty. Select an offering to proceed."
+          }
+          className={`group relative inline-flex items-center gap-2.5 rounded-full border p-1.5 pr-3 sm:pr-3.5 backdrop-blur-md transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 ${
+            hasItems
+              ? "border-amber-400/45 shadow-[0_10px_28px_-6px_rgba(43,0,0,0.48)] hover:-translate-y-0.5 hover:border-amber-300/75 hover:shadow-[0_14px_32px_-6px_rgba(43,0,0,0.58)] active:scale-95 cursor-pointer"
+              : "border-stone-300/90 bg-[#FFFDF9]/95 text-stone-400 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.12)] cursor-not-allowed"
+          }`}
+          style={
+            hasItems
+              ? {
+                  background: `linear-gradient(135deg, #4A0404 0%, ${primaryColor} 60%, #5C0000 100%)`,
+                  color: APP_COLORS?.textInverse,
+                }
+              : undefined
+          }
+        >
+          {/* Icon Container + Count Badge */}
+          <span
+            className={`relative flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${
+              hasItems
+                ? "bg-white/10 border-amber-300/25 group-hover:bg-white/15"
+                : "bg-stone-100 border-stone-200 text-stone-400"
+            }`}
+            style={hasItems ? { color: secondaryColor } : undefined}
+          >
+            <ShoppingCart
+              className="w-4 h-4 sm:w-[18px] sm:h-[18px] stroke-[2.2]"
+              aria-hidden="true"
+            />
+            <span
+              aria-hidden="true"
+              className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full font-extrabold text-[10px] leading-none flex items-center justify-center ${
+                hasItems ? "shadow-xs" : "bg-stone-300 text-stone-600"
+              }`}
+              style={
+                hasItems
+                  ? {
+                      backgroundColor: secondaryColor,
+                      color: "#2A1700",
+                    }
+                  : undefined
+              }
+            >
+              {totalCount}
+            </span>
+          </span>
+
+          {/* Clean Subtotal Readout (No redundant "X ITEMS" label when active) */}
+          <span className="flex items-center gap-2 text-left">
+            {hasItems ? (
               <span
-                aria-label={`${totalCount} items in cart`}
-                className="absolute -top-1.5 -right-1.5 min-w-[18px] sm:min-w-[20px] h-[18px] sm:h-5 px-1 rounded-full bg-amber-400 text-[#3B0000] font-extrabold text-[10px] sm:text-[11px] flex items-center justify-center shadow-xs border border-[#4A0404]"
+                className="text-base sm:text-lg font-extrabold text-white tabular-nums tracking-tight"
+                style={{ fontFamily: APP_FONTS?.heading }}
               >
-                {totalCount}
-              </span>
-            </div>
-
-            <div className="flex flex-col min-w-0">
-              {/* Concise single-line label on mobile (< 640px) */}
-              <span className="sm:hidden text-[10px] font-bold text-amber-300/90 uppercase tracking-wider truncate">
-                Total Amount
-              </span>
-              {/* Full descriptive label on sm+ */}
-              <span className="hidden sm:inline text-[11px] font-bold text-amber-300/90 uppercase tracking-[0.14em] truncate">
-                {totalCount === 1
-                  ? "1 Offering Selected"
-                  : `${totalCount} Offerings Selected`}{" "}
-                • Total Amount
-              </span>
-
-              <span className="text-lg sm:text-2xl font-serif font-extrabold text-white leading-tight truncate">
                 {currencySymbol}
                 {Number(totalAmount || 0).toFixed(2)}
               </span>
-            </div>
-          </div>
+            ) : (
+              <span className="flex flex-col leading-none">
+                <span className="text-[9px] font-bold uppercase tracking-widest text-stone-400">
+                  Cart Empty
+                </span>
+                <span
+                  className="mt-0.5 text-sm font-bold text-stone-500 tabular-nums tracking-tight"
+                  style={{ fontFamily: APP_FONTS?.heading }}
+                >
+                  {currencySymbol}
+                  {Number(totalAmount || 0).toFixed(2)}
+                </span>
+              </span>
+            )}
 
-          {/* Checkout Button */}
-          <button
-            type="button"
-            onClick={handleProceedToCheckout}
-            disabled={totalCount === 0}
-            className={`px-4 sm:px-7 py-2.5 sm:py-3 rounded-xl font-extrabold text-xs sm:text-sm tracking-wider uppercase whitespace-nowrap transition-all duration-200 inline-flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 ${
-              totalCount > 0
-                ? "bg-amber-400 text-[#3B0000] hover:bg-amber-300 hover:shadow-[0_6px_18px_-4px_rgba(251,191,36,0.5)] active:scale-95 cursor-pointer shadow-sm"
-                : "bg-white/15 text-white/40 cursor-not-allowed shadow-none"
-            }`}
-          >
-            <span className="sm:hidden">Checkout</span>
-            <span className="hidden sm:inline">{buttonLabel}</span>
-            <ArrowRight
-              className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+            {hasItems && (
+              <>
+                <span
+                  className="h-5 w-px bg-amber-300/20 mx-0.5"
+                  aria-hidden="true"
+                />
+                <span
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-400/15 text-amber-200 transition-all duration-200 group-hover:bg-amber-400 group-hover:text-[#3B0000] group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                >
+                  <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
+                </span>
+              </>
+            )}
+          </span>
+        </button>
       </aside>
     </div>
   );
