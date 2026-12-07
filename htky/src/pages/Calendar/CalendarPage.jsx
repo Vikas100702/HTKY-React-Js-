@@ -684,6 +684,3 @@ export const CalendarPage = () => {
     </div>
   );
 };
-
-
-
