@@ -1,16 +1,8 @@
-/**
- * @file src/pages/Donations/RecurringDonation.jsx
- * @description Presentational route page for `/recurring-donation` supporting instant
- * toggle between Grid Card View (`UniversalServiceCard`) and Linear Row View (`UniversalServiceRow`).
- * Preserves all existing hooks, isolated `useRecurringCartStore` footer, and toast handling.
- */
-
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LayoutList, LayoutGrid } from "lucide-react";
 import { useGetRecurringDonations } from "../../hooks/queries/Donations/useGetRecurringDonations";
 import { useGetClientSettings } from "../../hooks/queries/Donations/useGetDonations";
-import { useServicesStore } from "../../store/useServicesStore";
 import { UniversalServiceCard } from "../../components/shared/UniversalServiceCard";
 import { UniversalServiceRow } from "../../components/shared/UniversalServiceRow";
 import useRecurringCartStore from "../../store/useRecurringCartStore";
@@ -31,22 +23,11 @@ export const RecurringDonation = () => {
   const { data: clientSettings } = useGetClientSettings();
   const currencySymbol = clientSettings?.generalSetting?.currencySymbol || "$";
 
-  const activeToast = useServicesStore((state) => state.activeToast);
-  const clearToast = useServicesStore((state) => state.clearToast);
-
   const navigate = useNavigate();
   const recurringItems = useRecurringCartStore((state) => state.items || []);
   const recurringTotalAmount = useRecurringCartStore(
     (state) => state.totalAmount || 0,
   );
-
-  useEffect(() => {
-    if (!activeToast) return undefined;
-    const timer = setTimeout(() => {
-      clearToast();
-    }, 3500);
-    return () => clearTimeout(timer);
-  }, [activeToast, clearToast]);
 
   const filteredDonations = useMemo(() => {
     if (!searchQuery.trim()) return recurringDonations;
@@ -85,44 +66,7 @@ export const RecurringDonation = () => {
         </div>
       </header>
 
-      {/* 2. Validation / Warning Alert Banner */}
-      {activeToast && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2">
-          <div
-            className={`flex items-center justify-between p-4 rounded-r-xl shadow-sm border-l-4 ${
-              activeToast.type === "warning"
-                ? "bg-amber-50 border-amber-600 text-amber-900"
-                : activeToast.type === "success"
-                  ? "bg-emerald-50 border-emerald-600 text-emerald-900"
-                  : "bg-red-50 border-red-600 text-red-900"
-            }`}
-            role="alert"
-          >
-            <div className="flex items-center gap-3">
-              <span className="text-lg">
-                {activeToast.type === "warning"
-                  ? "⚠️"
-                  : activeToast.type === "success"
-                    ? "✅"
-                    : "🛑"}
-              </span>
-              <span className="text-xs sm:text-sm font-medium">
-                {activeToast.message}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={clearToast}
-              className="text-gray-500 hover:text-gray-700 p-1 rounded-md text-xs font-bold cursor-pointer"
-              aria-label="Dismiss alert"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Controls Bar: Search Bar + List / Grid View Switcher */}
+      {/* 2. Controls Bar: Search Bar + List / Grid View Switcher */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-1">
         <div className="w-full pb-5 border-b border-amber-900/15 flex items-center gap-3">
           <div className="relative flex-1 min-w-0">
@@ -198,7 +142,7 @@ export const RecurringDonation = () => {
         </div>
       </div>
 
-      {/* 4. Content View (Grid View or List View) */}
+      {/* 3. Content View (Grid View or List View) */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
         {isLoading ? (
           viewMode === "list" ? (
@@ -306,7 +250,7 @@ export const RecurringDonation = () => {
         )}
       </main>
 
-      {/* 5. Isolated Recurring Donation Checkout Footer (Decoupled from Global Cart) */}
+      {/* 4. Isolated Recurring Donation Checkout Footer (Decoupled from Global Cart) */}
       {recurringItems.length > 0 && (
         <div className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-lg px-4 sm:px-6 lg:px-8 py-3.5">
           <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
