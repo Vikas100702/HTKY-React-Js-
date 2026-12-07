@@ -1,3 +1,10 @@
+/**
+ * @file htky/src/components/layout/MainLayout.jsx
+ * @description Root Application Shell for HTKY.
+ * Allows <Header /> to scroll naturally out of view while <Navbar /> sticks
+ * cleanly to the top viewport edge on scroll.
+ */
+
 import { Component, Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Header } from "./Header";
@@ -9,9 +16,8 @@ import { useModalStore } from "../../store/useModalStore";
 import { APP_COLORS } from "../../constants/appColors";
 import { APP_STRINGS } from "../../constants/appStrings";
 import { APP_FONTS } from "../../constants/appTheme";
+import headerBg from "../../assets/header-bg.png";
 
-// LOCALIZED SECTION ERROR BOUNDARY
-// Keeps Header, Navbar, and Footer intact if an individual page crashes.
 class SectionErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -23,20 +29,17 @@ class SectionErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    const errorTelemetry = {
+    console.error("[HTKY_APM][PAGE_SECTION_CRASH]", {
       timestamp: new Date().toISOString(),
       module: "HTKY_SECTION_ERROR_BOUNDARY",
       message: error?.message || "Unknown page crash",
       stack: error?.stack,
       componentStack: errorInfo?.componentStack,
       url: typeof window !== "undefined" ? window.location.href : "unknown",
-    };
-
-    console.error("[HTKY_APM][PAGE_SECTION_CRASH]", errorTelemetry);
+    });
   }
 
   componentDidUpdate(prevProps) {
-    // Automatically reset error state when devotee navigates to another route
     if (
       this.state.hasError &&
       prevProps.locationKey !== this.props.locationKey
@@ -117,7 +120,6 @@ const PageLoadingFallback = () => (
   </div>
 );
 
-// SCROLL RESTORATION HELPER
 const ScrollToTopOnNavigation = () => {
   const { pathname } = useLocation();
 
@@ -128,7 +130,6 @@ const ScrollToTopOnNavigation = () => {
   return null;
 };
 
-// MAIN LAYOUT SHELL
 export const MainLayout = () => {
   const location = useLocation();
   const { activeModal, modalPayload, closeModal } = useModalStore();
@@ -144,11 +145,28 @@ export const MainLayout = () => {
       className="min-h-screen flex flex-col bg-gray-50 text-gray-900 antialiased selection:bg-[#900000] selection:text-white"
       style={{ fontFamily: APP_FONTS?.body }}
     >
-      {/* Scroll restoration guard across route changes */}
       <ScrollToTopOnNavigation />
 
-      {/* Persistent Static Site Frames */}
-      <Header />
+      {/* SCROLLABLE HEADER: Scrolls naturally out of view when user scrolls down */}
+      <div
+        className="w-full bg-repeat bg-center"
+        style={{
+          backgroundImage: `url(${headerBg})`,
+          backgroundColor: APP_COLORS.background,
+        }}
+      >
+        <div
+          className="w-full backdrop-blur-[1.5px]"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,251,235,0.92) 100%)",
+          }}
+        >
+          <Header />
+        </div>
+      </div>
+
+      {/* STICKY NAVBAR: Remains pinned at top: 0 as the page scrolls */}
       {!isMakePaymentRoute && <Navbar />}
 
       {/* Dynamic Page Outlet with Isolated Error & Suspense Safety Nets */}
@@ -181,4 +199,3 @@ export const MainLayout = () => {
     </div>
   );
 };
-
