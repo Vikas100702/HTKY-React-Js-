@@ -1,103 +1,146 @@
 /**
  * @file src/pages/Home/components/DonationCards.jsx
- * @description Dynamic grid of donation cards.
- * Now strictly consumes the useGetDonationCards hook for future-proof API readiness.
+ * @description Dynamic grid of temple service & donation cards.
+ * Uses static ES6 asset imports for decorative dividers, consumes `useGetDonationCards`,
+ * and applies `APP_COLORS` and `APP_FONTS` theme tokens.
  */
 
 import { useNavigate } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { useGetDonationCards } from "../../../hooks/queries/Home/useGetDonationCards";
 import { APP_COLORS } from "../../../constants/appColors";
 import { APP_FONTS } from "../../../constants/appTheme";
+import borderImg from "../../../assets/border.png";
+import border2Img from "../../../assets/border2.png";
 
 export const DonationCards = () => {
   const navigate = useNavigate();
   const { data: donationCards, isLoading, isError } = useGetDonationCards();
 
   const handleCardClick = (path) => {
-    // Fast SPA navigation
     navigate(path);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Rule #1 & #2: Safe loading skeleton so layout doesn't jump
   if (isLoading) {
     return (
-      <section className="w-full bg-white py-12 md:py-20 flex flex-col items-center">
-        <div className="w-full max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="h-64 bg-gray-100 animate-pulse rounded shadow-sm"></div>
-          <div className="h-64 bg-gray-100 animate-pulse rounded shadow-sm"></div>
-          <div className="h-64 bg-gray-100 animate-pulse rounded shadow-sm"></div>
+      <section
+        className="w-full py-10 md:py-14"
+        style={{ backgroundColor: APP_COLORS.surfaceLight || "#FFFBF2" }}
+        aria-busy="true"
+        aria-label="Loading temple services"
+      >
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-10 grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+          {[1, 2, 3].map((item) => (
+            <div
+              key={item}
+              className="h-72 rounded-2xl border border-amber-900/10 bg-white/80 animate-pulse shadow-xs"
+            />
+          ))}
         </div>
       </section>
     );
   }
 
-  // Rule #5: Graceful fallback if data fetching fails or is empty
   if (isError || !donationCards || donationCards.length === 0) {
     return null;
   }
 
   return (
-    <section className="w-full py-7 md:py-10 flex flex-col items-center bg-gradient-to-b from-amber-50/40 via-white to-amber-50/20 text-gray-800">
+    <section
+      className="w-full md:py-8 border-t border-amber-900/15"
+      style={{
+        background:
+          "linear-gradient(180deg, #FAF3E8 0%, #FFFDF9 50%, #F8EFE2 100%)",
+      }}
+    >
       {/* Section Header */}
-      <div className="text-center mb-10 md:mb-7 px-4 flex flex-col items-center">
+      <div className="text-center mb-8 md:mb-10 px-4 flex flex-col items-center">
         <h2
-          className="text-2xl md:text-4xl font-bold tracking-wide"
+          className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-wide"
           style={{ color: APP_COLORS.primary, fontFamily: APP_FONTS.heading }}
         >
           Hindu Temple of Kentucky Services
         </h2>
-        {/* Decorative Divider */}
+
         <img
-          src="/src/assets/border.png"
-          alt="divider"
-          className="mt-3 md:mt-4 w-48 md:w-80 h-auto opacity-80 pointer-events-none"
+          src={borderImg}
+          alt=""
+          aria-hidden="true"
+          className="mt-3 w-48 sm:w-64 md:w-72 h-auto opacity-85 pointer-events-none"
           loading="lazy"
-          onError={(e) => (e.target.style.display = "none")}
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
         />
       </div>
 
-      {/* Dynamic Grid Canvas */}
-      <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-6 md:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6 lg:gap-10">
+      {/* Dynamic Service Cards Grid */}
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 md:gap-8">
           {donationCards.map((card) => (
-            /* Card Wrapper: Interactive group for hover animations */
-            <div
+            <button
               key={card.id}
+              type="button"
               onClick={() => handleCardClick(card.path)}
-              className="group flex flex-col bg-white rounded-[4px] shadow-[0_2px_10px_-3px_rgba(0,0,0,0.1)] hover:shadow-[0_8px_30px_-5px_rgba(0,0,0,0.15)] transition-all duration-300 cursor-pointer overflow-hidden border border-gray-100"
+              aria-label={card.title}
+              className="group relative flex flex-col text-left rounded-2xl border border-amber-900/15 bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] shadow-[0_6px_22px_-8px_rgba(126,0,0,0.12)] hover:shadow-[0_14px_32px_-8px_rgba(126,0,0,0.2)] hover:border-amber-500/70 hover:-translate-y-1 transition-all duration-300 overflow-hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
             >
-              {/* Card Image Wrapper with Zoom Effect */}
-              <div className="w-full h-56 md:h-48 lg:h-64 overflow-hidden bg-gray-100 relative,">
+              {/* Top Heritage Maroon-to-Saffron Accent Bar */}
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-full shrink-0"
+                style={{
+                  background: `linear-gradient(90deg, ${APP_COLORS.primary} 0%, ${APP_COLORS.secondary} 100%)`,
+                }}
+              />
+
+              {/* Card Image Container */}
+              <div className="w-full h-52 sm:h-56 lg:h-60 overflow-hidden bg-amber-50/60 relative border-b border-amber-900/10">
+                {card.image && (
+                  <img
+                    src={card.image}
+                    alt={card.title}
+                    className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* Card Footer / Title */}
+              <div className="w-full px-5 py-4 sm:py-5 flex flex-col items-center justify-center flex-1">
+                <div className="flex items-center justify-center gap-2">
+                  <h3
+                    className="text-lg sm:text-xl font-bold text-center tracking-wide transition-colors"
+                    style={{
+                      color: APP_COLORS.primary,
+                      fontFamily: APP_FONTS.heading,
+                    }}
+                  >
+                    {card.title}
+                  </h3>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-1"
+                    style={{ color: APP_COLORS.primary }}
+                    aria-hidden="true"
+                  />
+                </div>
+
                 <img
-                  src={card.image}
-                  alt={card.title}
-                  className="w-full h-full object-fill transition-transform duration-700 ease-in-out group-hover:scale-110"
+                  src={border2Img}
+                  alt=""
+                  aria-hidden="true"
+                  className="mt-2 w-20 sm:w-24 h-auto opacity-75 pointer-events-none transition-opacity group-hover:opacity-100"
                   loading="lazy"
                   onError={(e) => {
-                    e.target.style.opacity = 0;
-                    e.target.parentElement.classList.add("bg-slate-200");
+                    e.currentTarget.style.display = "none";
                   }}
                 />
               </div>
-
-              {/* Card Body */}
-              <div className="w-full p-5 md:p-6 flex flex-col items-center justify-center bg-white z-10">
-                <h3
-                  className="text-lg md:text-xl font-bold text-gray-900 text-center tracking-wide"
-                  style={{ fontFamily: APP_FONTS.body }}
-                >
-                  {card.title}
-                </h3>
-                {/* Divider under title */}
-                <img
-                  src="/src/assets/border2.png"
-                  alt="divider"
-                  className="mt-2 w-20 md:w-24 h-auto opacity-70 pointer-events-none transition-opacity group-hover:opacity-100"
-                  onError={(e) => (e.target.style.display = "none")}
-                />
-              </div>
-            </div>
+            </button>
           ))}
         </div>
       </div>
