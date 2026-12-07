@@ -1,24 +1,31 @@
-/**
- * @file src/pages/Seva/VolunteerSignUp.jsx
- * @description 100% Dumb/Presentational Component.
- * Contains ZERO business logic, state definitions, or API handling.
- * Strictly consumes state and handlers from the `useVolunteerForm` controller hook.
- */
-
 import { useState, useRef, useEffect } from "react";
+import {
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Upload,
+  Check,
+  X,
+  HeartHandshake,
+  ShieldCheck,
+  Loader2,
+} from "lucide-react";
 import { APP_COLORS } from "../../constants/appColors";
+import { APP_FONTS } from "../../constants/appTheme";
 import dividerImg from "../../assets/border.png";
 import { useVolunteerForm } from "../../hooks/queries/Seva/VolunteerSignup/useVolunteerForm";
 
 // --- Reusable Pure UI Primitives ---
 const baseFieldClasses =
-  "w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3.5 text-[15px] font-medium text-gray-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#900000]/30 transition-all placeholder-gray-400 disabled:opacity-50 disabled:cursor-not-allowed";
+  "w-full bg-[#FAF6F0]/80 border border-amber-900/15 rounded-xl px-4 py-3 text-sm sm:text-[15px] font-medium text-stone-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#900000]/20 focus:border-[#900000] transition-all placeholder:text-stone-400 disabled:opacity-50 disabled:cursor-not-allowed";
 
 const FormInput = (props) => <input className={baseFieldClasses} {...props} />;
 
 const FormSelect = ({ children, ...props }) => (
   <select
-    className={`${baseFieldClasses} ${!props.disabled ? "cursor-pointer text-gray-700" : "text-gray-400"}`}
+    className={`${baseFieldClasses} ${
+      !props.disabled ? "cursor-pointer text-stone-800" : "text-stone-400"
+    }`}
     {...props}
   >
     {children}
@@ -29,7 +36,8 @@ const FormTextarea = (props) => (
   <textarea className={`${baseFieldClasses} resize-none`} {...props} />
 );
 
-const labelClasses = "block text-[13px] text-gray-700 font-medium mb-1 pl-1";
+const labelClasses =
+  "block text-[11px] font-extrabold uppercase tracking-wider text-stone-700 mb-1.5 pl-0.5";
 
 // --- Extracted Pure UI DatePicker ---
 const MONTHS = [
@@ -98,64 +106,54 @@ const CustomDatePicker = ({ name, value, onChange, primaryColor }) => {
 
   return (
     <div className="relative w-full" ref={calendarRef}>
-      <div
-        onClick={() => setIsOpen(!isOpen)}
-        className={`w-full bg-gray-50 border ${
-          isOpen ? "border-gray-400 ring-2" : "border-gray-200"
-        } rounded-xl px-4 py-3.5 text-[15px] font-medium cursor-pointer transition-all flex items-center justify-between`}
-        style={{
-          borderColor: isOpen ? primaryColor : undefined,
-          boxShadow: isOpen ? `0 0 0 2px ${primaryColor}30` : undefined,
-        }}
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        className={`w-full bg-[#FAF6F0]/80 border rounded-xl px-4 py-3 text-sm sm:text-[15px] font-medium cursor-pointer transition-all flex items-center justify-between focus:outline-none ${
+          isOpen
+            ? "bg-white border-[#900000] ring-2 ring-[#900000]/20"
+            : "border-amber-900/15 hover:border-amber-400"
+        }`}
       >
-        <span className={displayValue ? "text-gray-800" : "text-gray-400"}>
+        <span className={displayValue ? "text-stone-800" : "text-stone-400"}>
           {displayValue || "DD / MM / YYYY"}
         </span>
-        <svg
-          className="w-5 h-5 text-gray-500"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-          />
-        </svg>
-      </div>
+        <Calendar
+          className="w-4 h-4 shrink-0"
+          style={{ color: primaryColor }}
+          aria-hidden="true"
+        />
+      </button>
 
       {isOpen && (
-        <div className="absolute top-[calc(100%+8px)] left-0 p-5 bg-white rounded-2xl shadow-[0_10px_40px_rgb(0,0,0,0.12)] border border-gray-100 z-50 w-[320px] animate-in fade-in zoom-in-95 duration-200">
-          <div className="flex justify-between items-center mb-5">
+        <div
+          role="dialog"
+          aria-label="Choose Date of Birth"
+          className="absolute top-[calc(100%+8px)] left-0 p-4 sm:p-5 bg-[#FFFDF9] rounded-2xl shadow-[0_16px_40px_-10px_rgba(41,0,0,0.28)] border border-amber-200/90 z-50 w-[300px] sm:w-[320px] animate-in fade-in zoom-in-95 duration-200"
+        >
+          <div className="flex justify-between items-center mb-4 pb-2.5 border-b border-amber-900/10">
             <button
               type="button"
               onClick={() => setCurrentDate(new Date(year, month - 1, 1))}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              aria-label="Previous month"
+              className="p-1.5 hover:bg-[#FEF3C7]/70 rounded-full text-stone-600 hover:text-[#900000] transition-colors cursor-pointer"
             >
-              <svg
-                className="w-5 h-5 text-gray-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.5"
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
-            <div className="flex items-center gap-1.5 font-bold text-gray-800 text-[16px]">
-              <span>{MONTHS[month]}</span>
+
+            <div className="flex items-center gap-1.5 font-bold text-stone-900 text-sm">
+              <span style={{ fontFamily: APP_FONTS?.heading }}>
+                {MONTHS[month]}
+              </span>
               <select
                 value={year}
+                aria-label="Select year"
                 onChange={(e) =>
                   setCurrentDate(new Date(Number(e.target.value), month, 1))
                 }
-                className="bg-gray-50 border border-gray-200 rounded-md px-1.5 py-1 appearance-none cursor-pointer outline-none hover:border-gray-300 transition-colors"
+                className="bg-[#FAF6F0] border border-amber-900/15 rounded-lg px-2 py-1 text-xs font-extrabold cursor-pointer outline-none hover:border-amber-400 transition-colors"
                 style={{ color: primaryColor }}
               >
                 {Array.from(
@@ -168,49 +166,48 @@ const CustomDatePicker = ({ name, value, onChange, primaryColor }) => {
                 ))}
               </select>
             </div>
+
             <button
               type="button"
               onClick={() => setCurrentDate(new Date(year, month + 1, 1))}
-              className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              aria-label="Next month"
+              className="p-1.5 hover:bg-[#FEF3C7]/70 rounded-full text-stone-600 hover:text-[#900000] transition-colors cursor-pointer"
             >
-              <svg
-                className="w-5 h-5 text-gray-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2.5"
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
+
           <div className="grid grid-cols-7 mb-2">
             {DAYS.map((d) => (
               <div
                 key={d}
-                className="text-center text-[13px] font-extrabold text-gray-400 pb-2"
+                className="text-center text-[11px] font-extrabold uppercase text-amber-800/80 pb-1"
               >
                 {d}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-y-2 gap-x-1">
+
+          <div className="grid grid-cols-7 gap-y-1.5 gap-x-1">
             {blanks.map((_, i) => (
-              <div key={`blank-${i}`} className="w-10 h-10"></div>
+              <div key={`blank-${i}`} className="w-9 h-9" />
             ))}
             {days.map((day) => {
-              const currentDateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+              const currentDateStr = `${year}-${String(month + 1).padStart(
+                2,
+                "0",
+              )}-${String(day).padStart(2, "0")}`;
               const isSelected = value === currentDateStr;
               return (
                 <button
                   type="button"
                   key={day}
                   onClick={() => handleDayClick(day)}
-                  className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center text-[14px] font-bold transition-all hover:-translate-y-0.5 ${isSelected ? "text-white shadow-md" : "text-gray-700 hover:bg-gray-100"}`}
+                  className={`w-9 h-9 mx-auto rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
+                    isSelected
+                      ? "text-white shadow-sm scale-105"
+                      : "text-stone-700 hover:bg-[#FEF3C7]/80 hover:text-[#900000]"
+                  }`}
                   style={{
                     backgroundColor: isSelected ? primaryColor : undefined,
                   }}
@@ -226,9 +223,25 @@ const CustomDatePicker = ({ name, value, onChange, primaryColor }) => {
   );
 };
 
+const VOLUNTEER_AREAS = [
+  "FRONT DESK",
+  "OTHERS",
+  "GARDEN",
+  "FLOWERS ( GARLAND MAKING )",
+  "RELIGIOUS",
+  "INFORMATION TECHNOLOGY",
+  "YOUTH (AAKAAR)",
+  "PUBLICATIONS",
+  "DECORATIONS",
+  "HUNDI COLLECTION",
+  "ENGINEERING",
+  "CULTURAL",
+];
+
 // --- Main Presentational Component ---
 export const VolunteerSignUp = () => {
   const primaryColor = APP_COLORS?.primary || "#900000";
+  const secondaryColor = APP_COLORS?.secondary || "#F59E0B";
 
   // 1. Hook encapsulates ALL business logic, state, and API handling
   const {
@@ -256,420 +269,569 @@ export const VolunteerSignUp = () => {
     },
   } = useVolunteerForm();
 
+  // Escape key & scroll lock cleanup for Terms modal
+  useEffect(() => {
+    if (!isTermsModalOpen) return undefined;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsTermsModalOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isTermsModalOpen, setIsTermsModalOpen]);
+
   return (
-    <section className="w-full py-12 lg:py-16 bg-[url('/src/assets/pattern-bg.jpg')] bg-no-repeat bg-fill bg-top">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white p-8 md:p-12 rounded-2xl shadow-sm border border-gray-200">
-          <div className="text-center mb-10 md:mb-7 px-4 flex flex-col items-center">
-            <h2
-              className="text-3xl md:text-4xl font-bold font-serif"
-              style={{ color: primaryColor }}
-            >
-              Volunteer Registration Form
-            </h2>
-            <img
-              src={dividerImg}
-              alt="divider"
-              className="mt-3 md:mt-4 w-48 md:w-80 h-auto opacity-80 pointer-events-none"
-              loading="lazy"
-              onError={(e) => (e.target.style.display = "none")}
-            />
-          </div>
+    <section
+      className="w-full min-h-screen py-8 sm:py-12 px-4 sm:px-6 lg:px-8 pb-20 text-stone-900 antialiased selection:bg-[#FEF3C7] selection:text-[#900000]"
+      style={{
+        background:
+          "linear-gradient(180deg, #F7EFE4 0%, #FBF7F0 45%, #F6EDE0 100%)",
+        fontFamily: APP_FONTS?.body,
+      }}
+      aria-labelledby="volunteer-signup-heading"
+    >
+      <div className="max-w-5xl mx-auto">
+        <div className="rounded-2xl border border-amber-900/15 bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] shadow-[0_12px_36px_-12px_rgba(126,0,0,0.16)] overflow-hidden">
+          {/* Top Heritage Maroon & Saffron Gold Accent Spine */}
+          <div
+            className="h-1.5 w-full"
+            style={{
+              background: `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 50%, ${primaryColor} 100%)`,
+            }}
+          />
 
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <fieldset
-                className={`border rounded-lg px-4 pb-4 pt-2 transition-colors ${uploadError ? "border-red-400" : "border-gray-300"}`}
+          <div className="p-6 sm:p-10 md:p-12">
+            {/* Header */}
+            <div className="text-center mb-8 sm:mb-10 flex flex-col items-center">
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-[#FEF3C7]/85 px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] mb-2.5"
+                style={{ color: primaryColor }}
               >
-                <legend className="text-[13px] text-gray-700 px-1 font-medium bg-white">
-                  Upload Photo
-                </legend>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  disabled={isUploading}
-                  className="block w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-medium file:bg-gray-100 hover:file:bg-gray-200 file:cursor-pointer disabled:opacity-50 mt-1"
-                />
-                {isUploading && (
-                  <p className="text-xs text-blue-600 mt-2 animate-pulse">
-                    Uploading...
-                  </p>
-                )}
-                {uploadError && (
-                  <p className="text-xs text-red-600 mt-2">{uploadError}</p>
-                )}
-                {uploadedFileMeta?.extractedFilename && !isUploading && (
-                  <p className="text-xs text-green-600 mt-2 truncate">
-                    Uploaded: {uploadedFileMeta.extractedFilename}
-                  </p>
-                )}
-              </fieldset>
+                <HeartHandshake className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Selfless Service · Seva</span>
+              </span>
 
-              <div className="flex flex-col justify-end">
-                <label className={labelClasses}>
-                  First Name <span className="text-red-500">*</span>
-                </label>
-                <FormInput
-                  type="text"
-                  name="firstName"
-                  value={formData.firstName}
-                  onChange={handleInputChange}
-                  required
-                  placeholder="First Name"
-                />
-              </div>
-              <div className="flex flex-col justify-end">
-                <label className={labelClasses}>
-                  Last Name <span className="text-red-500">*</span>
-                </label>
-                <FormInput
-                  type="text"
-                  name="lastName"
-                  value={formData.lastName}
-                  onChange={handleInputChange}
-                  required
-                  placeholder="Last Name"
-                />
-              </div>
+              <h1
+                id="volunteer-signup-heading"
+                className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight"
+                style={{
+                  color: primaryColor,
+                  fontFamily: APP_FONTS?.heading,
+                }}
+              >
+                Volunteer Registration Form
+              </h1>
+
+              <img
+                src={dividerImg}
+                alt=""
+                aria-hidden="true"
+                className="mt-3 sm:mt-4 w-48 sm:w-72 md:w-80 h-auto opacity-85 pointer-events-none"
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className={labelClasses}>
-                  Email <span className="text-red-500">*</span>
-                </label>
-                <FormInput
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  required
-                  placeholder="Email"
-                />
-              </div>
-              <div>
-                <label className={labelClasses}>
-                  Phone Number <span className="text-red-500">*</span>
-                </label>
-                <FormInput
-                  type="tel"
-                  inputMode="numeric"
-                  name="mobile"
-                  value={formData.mobile}
-                  onChange={handleInputChange}
-                  onKeyDown={handleNumericKeyDown}
-                  required
-                  placeholder="Phone Number"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className={labelClasses}>Emergency Contact Name</label>
-                <FormInput
-                  type="text"
-                  name="emrgContactName"
-                  value={formData.emrgContactName}
-                  onChange={handleInputChange}
-                  placeholder="Emergency Contact Name"
-                />
-              </div>
-              <div>
-                <label className={labelClasses}>Emergency Contact Number</label>
-                <FormInput
-                  type="tel"
-                  inputMode="numeric"
-                  name="emrgContactNumber"
-                  value={formData.emrgContactNumber}
-                  onChange={handleInputChange}
-                  onKeyDown={handleNumericKeyDown}
-                  placeholder="Emergency Contact Number"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className={labelClasses}>Date of Birth</label>
-                <CustomDatePicker
-                  name="dob"
-                  value={formData.dob}
-                  onChange={handleInputChange}
-                  primaryColor={primaryColor}
-                />
-              </div>
-              <div className="flex flex-col justify-center pt-5">
-                <label className={`${labelClasses} -mt-5`}>Select Gender</label>
-                <div className="flex gap-4 mt-1">
-                  <label className="flex items-center gap-2.5 text-[15px] font-medium text-gray-700 cursor-pointer">
-                    <FormInput
-                      type="radio"
-                      name="gender"
-                      value="Male"
-                      checked={formData.gender === "Male"}
-                      onChange={handleInputChange}
-                      className="w-4 h-4 cursor-pointer"
-                      style={{ accentColor: primaryColor }}
+            <form className="space-y-6" onSubmit={handleSubmit}>
+              {/* Photo Upload + First & Last Name */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+                <fieldset
+                  className={`rounded-xl border px-4 pb-3.5 pt-2 bg-[#FAF6F0]/60 transition-colors ${
+                    uploadError
+                      ? "border-red-400 bg-red-50/40"
+                      : "border-amber-900/15"
+                  }`}
+                >
+                  <legend className="text-[11px] font-extrabold uppercase tracking-wider text-stone-700 px-2 bg-[#FFFDF9] rounded border border-amber-900/10 flex items-center gap-1">
+                    <Upload
+                      className="w-3 h-3 text-[#900000]"
+                      aria-hidden="true"
                     />
-                    Male
+                    <span>Upload Photo</span>
+                  </legend>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    disabled={isUploading}
+                    className="block w-full text-xs text-stone-600 file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border file:border-amber-300/80 file:text-xs file:font-extrabold file:bg-[#FEF3C7]/80 file:text-[#900000] hover:file:bg-[#FEF3C7] file:cursor-pointer disabled:opacity-50 mt-1.5"
+                  />
+                  {isUploading && (
+                    <p className="text-xs font-semibold text-amber-800 mt-2 animate-pulse">
+                      Uploading...
+                    </p>
+                  )}
+                  {uploadError && (
+                    <p
+                      role="alert"
+                      className="text-xs font-semibold text-red-600 mt-2"
+                    >
+                      {uploadError}
+                    </p>
+                  )}
+                  {uploadedFileMeta?.extractedFilename && !isUploading && (
+                    <p className="text-xs font-semibold text-emerald-700 mt-2 truncate">
+                      Uploaded: {uploadedFileMeta.extractedFilename}
+                    </p>
+                  )}
+                </fieldset>
+
+                <div className="flex flex-col justify-end">
+                  <label htmlFor="vol-first-name" className={labelClasses}>
+                    First Name <span className="text-red-600">*</span>
                   </label>
-                  <label className="flex items-center gap-2.5 text-[15px] font-medium text-gray-700 cursor-pointer">
-                    <FormInput
-                      type="radio"
-                      name="gender"
-                      value="Female"
-                      checked={formData.gender === "Female"}
-                      onChange={handleInputChange}
-                      className="w-4 h-4 cursor-pointer"
-                      style={{ accentColor: primaryColor }}
-                    />
-                    Female
+                  <FormInput
+                    id="vol-first-name"
+                    type="text"
+                    name="firstName"
+                    value={formData.firstName}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="First Name"
+                  />
+                </div>
+
+                <div className="flex flex-col justify-end">
+                  <label htmlFor="vol-last-name" className={labelClasses}>
+                    Last Name <span className="text-red-600">*</span>
                   </label>
+                  <FormInput
+                    id="vol-last-name"
+                    type="text"
+                    name="lastName"
+                    value={formData.lastName}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="Last Name"
+                  />
                 </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <label className={labelClasses}>Address</label>
-                <FormInput
-                  type="text"
-                  name="address"
-                  value={formData.address}
-                  onChange={handleInputChange}
-                  placeholder="Address"
-                />
+              {/* Email & Phone */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                <div>
+                  <label htmlFor="vol-email" className={labelClasses}>
+                    Email <span className="text-red-600">*</span>
+                  </label>
+                  <FormInput
+                    id="vol-email"
+                    type="email"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    required
+                    placeholder="Email"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="vol-mobile" className={labelClasses}>
+                    Phone Number <span className="text-red-600">*</span>
+                  </label>
+                  <FormInput
+                    id="vol-mobile"
+                    type="tel"
+                    inputMode="numeric"
+                    name="mobile"
+                    value={formData.mobile}
+                    onChange={handleInputChange}
+                    onKeyDown={handleNumericKeyDown}
+                    required
+                    placeholder="Phone Number"
+                  />
+                </div>
               </div>
-              <div>
-                <label className={labelClasses}>County</label>
-                <FormInput
-                  type="text"
-                  name="country"
-                  value={formData.country}
-                  onChange={handleInputChange}
-                  placeholder="County"
-                />
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <label className={labelClasses}>State</label>
-                <FormSelect
-                  name="state"
-                  value={formData.state}
-                  onChange={handleInputChange}
-                >
-                  <option value="" disabled className="text-gray-400">
-                    Select State
-                  </option>
-                  {statesList?.map((state) => (
-                    <option key={state.code} value={state.code}>
-                      {state.name}
-                    </option>
-                  ))}
-                </FormSelect>
+              {/* Emergency Contact */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                <div>
+                  <label htmlFor="vol-emrg-name" className={labelClasses}>
+                    Emergency Contact Name
+                  </label>
+                  <FormInput
+                    id="vol-emrg-name"
+                    type="text"
+                    name="emrgContactName"
+                    value={formData.emrgContactName}
+                    onChange={handleInputChange}
+                    placeholder="Emergency Contact Name"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="vol-emrg-number" className={labelClasses}>
+                    Emergency Contact Number
+                  </label>
+                  <FormInput
+                    id="vol-emrg-number"
+                    type="tel"
+                    inputMode="numeric"
+                    name="emrgContactNumber"
+                    value={formData.emrgContactNumber}
+                    onChange={handleInputChange}
+                    onKeyDown={handleNumericKeyDown}
+                    placeholder="Emergency Contact Number"
+                  />
+                </div>
               </div>
-              <div>
-                <label className={labelClasses}>City</label>
-                <FormSelect
-                  name="city"
-                  value={formData.city}
-                  onChange={handleInputChange}
-                  disabled={!formData.state || isCitiesLoading}
-                >
-                  <option value="" disabled className="text-gray-400">
-                    {isCitiesLoading ? "Loading cities..." : "Select City"}
-                  </option>
-                  {citiesList?.map((city) => (
-                    <option key={city.name} value={city.name}>
-                      {city.name}
-                    </option>
-                  ))}
-                </FormSelect>
+
+              {/* Date of Birth & Gender */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                <div>
+                  <span className={labelClasses}>Date of Birth</span>
+                  <CustomDatePicker
+                    name="dob"
+                    value={formData.dob}
+                    onChange={handleInputChange}
+                    primaryColor={primaryColor}
+                  />
+                </div>
+
+                <div>
+                  <span className={labelClasses}>Select Gender</span>
+                  <div className="grid grid-cols-2 gap-3">
+                    {["Male", "Female"].map((genderOption) => {
+                      const isChecked = formData.gender === genderOption;
+                      return (
+                        <label
+                          key={genderOption}
+                          className={`flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border text-sm font-bold cursor-pointer transition-all ${
+                            isChecked
+                              ? "bg-[#FEF3C7]/75 border-amber-400 text-[#900000] shadow-2xs"
+                              : "bg-[#FAF6F0]/80 border-amber-900/15 text-stone-700 hover:bg-amber-50/60"
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="gender"
+                            value={genderOption}
+                            checked={isChecked}
+                            onChange={handleInputChange}
+                            className="w-4 h-4 cursor-pointer"
+                            style={{ accentColor: primaryColor }}
+                          />
+                          <span>{genderOption}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
+
+              {/* Address & County */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                <div>
+                  <label htmlFor="vol-address" className={labelClasses}>
+                    Address
+                  </label>
+                  <FormInput
+                    id="vol-address"
+                    type="text"
+                    name="address"
+                    value={formData.address}
+                    onChange={handleInputChange}
+                    placeholder="Address"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="vol-country" className={labelClasses}>
+                    County
+                  </label>
+                  <FormInput
+                    id="vol-country"
+                    type="text"
+                    name="country"
+                    value={formData.country}
+                    onChange={handleInputChange}
+                    placeholder="County"
+                  />
+                </div>
+              </div>
+
+              {/* State, City & Zipcode */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+                <div>
+                  <label htmlFor="vol-state" className={labelClasses}>
+                    State
+                  </label>
+                  <FormSelect
+                    id="vol-state"
+                    name="state"
+                    value={formData.state}
+                    onChange={handleInputChange}
+                  >
+                    <option value="" disabled className="text-stone-400">
+                      Select State
+                    </option>
+                    {statesList?.map((state) => (
+                      <option key={state.code} value={state.code}>
+                        {state.name}
+                      </option>
+                    ))}
+                  </FormSelect>
+                </div>
+
+                <div>
+                  <label htmlFor="vol-city" className={labelClasses}>
+                    City
+                  </label>
+                  <FormSelect
+                    id="vol-city"
+                    name="city"
+                    value={formData.city}
+                    onChange={handleInputChange}
+                    disabled={!formData.state || isCitiesLoading}
+                  >
+                    <option value="" disabled className="text-stone-400">
+                      {isCitiesLoading ? "Loading cities..." : "Select City"}
+                    </option>
+                    {citiesList?.map((city) => (
+                      <option key={city.name} value={city.name}>
+                        {city.name}
+                      </option>
+                    ))}
+                  </FormSelect>
+                </div>
+
+                <div>
+                  <label htmlFor="vol-zip" className={labelClasses}>
+                    Zipcode
+                  </label>
+                  <FormInput
+                    id="vol-zip"
+                    type="text"
+                    inputMode="numeric"
+                    name="zip"
+                    value={formData.zip}
+                    onChange={handleInputChange}
+                    onKeyDown={handleNumericKeyDown}
+                    placeholder="Zipcode"
+                  />
+                </div>
+              </div>
+
+              {/* Volunteer Area Multi-Select Fieldset */}
+              <fieldset className="rounded-2xl border border-amber-900/15 bg-[#FAF6F0]/55 p-5 sm:p-6 mt-2">
+                <legend
+                  className="text-xs sm:text-sm font-extrabold uppercase tracking-wider px-3.5 py-1 rounded-full bg-[#FEF3C7] border border-amber-300/80 shadow-2xs"
+                  style={{ color: primaryColor }}
+                >
+                  Volunteer Area
+                </legend>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mt-3">
+                  {VOLUNTEER_AREAS.map((area) => {
+                    const isSelected = formData.volunteerArea.includes(area);
+                    return (
+                      <label
+                        key={area}
+                        className={`flex items-center gap-3 cursor-pointer p-3 rounded-xl border transition-all duration-150 ${
+                          isSelected
+                            ? "bg-gradient-to-r from-[#FFF8EB] to-[#FEF3C7]/70 border-amber-400 shadow-2xs"
+                            : "bg-white border-amber-900/10 hover:border-amber-400/70 hover:bg-amber-50/40"
+                        }`}
+                      >
+                        <span
+                          className={`w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center transition-colors ${
+                            isSelected
+                              ? "border-[#900000] text-amber-200"
+                              : "bg-white border-[#900000]/40"
+                          }`}
+                          style={{
+                            backgroundColor: isSelected
+                              ? primaryColor
+                              : undefined,
+                          }}
+                        >
+                          {isSelected && (
+                            <Check
+                              className="w-3 h-3 stroke-[3]"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </span>
+                        <input
+                          type="checkbox"
+                          name={area}
+                          value={area}
+                          checked={isSelected}
+                          onChange={handleInputChange}
+                          className="sr-only"
+                        />
+                        <span
+                          className={`text-xs font-bold text-left leading-snug flex-1 ${
+                            isSelected ? "" : "text-stone-700"
+                          }`}
+                          style={{
+                            color: isSelected ? primaryColor : undefined,
+                          }}
+                        >
+                          {area}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              {/* Weekly Commitment Hours */}
               <div>
-                <label className={labelClasses}>Zipcode</label>
+                <label htmlFor="vol-hours" className={labelClasses}>
+                  How many hours per week are you committed to volunteer?
+                </label>
                 <FormInput
+                  id="vol-hours"
                   type="text"
                   inputMode="numeric"
-                  name="zip"
-                  value={formData.zip}
+                  name="workingHours"
+                  value={formData.workingHours}
                   onChange={handleInputChange}
                   onKeyDown={handleNumericKeyDown}
-                  placeholder="Zipcode"
+                  placeholder="Hrs Per Week"
                 />
               </div>
-            </div>
 
-            <fieldset className="border border-gray-200 rounded-2xl p-6 bg-white shadow-sm relative mt-4">
-              <legend className="text-[14px] md:text-[15px] text-gray-800 px-4 py-1 font-bold bg-white rounded-lg shadow-sm border border-gray-100">
-                Volunteer Area
-              </legend>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mt-3">
-                {[
-                  "FRONT DESK",
-                  "OTHERS",
-                  "GARDEN",
-                  "FLOWERS ( GARLAND MAKING )",
-                  "RELIGIOUS",
-                  "INFORMATION TECHNOLOGY",
-                  "YOUTH (AAKAAR)",
-                  "PUBLICATIONS",
-                  "DECORATIONS",
-                  "HUNDI COLLECTION",
-                  "ENGINEERING",
-                  "CULTURAL",
-                ].map((area) => {
-                  const isSelected = formData.volunteerArea.includes(area);
-                  return (
-                    <label
-                      key={area}
-                      className={`flex items-center gap-3 cursor-pointer p-3.5 rounded-xl border transition-all duration-200 ${isSelected ? "bg-red-50/40 border-red-200 shadow-sm" : "bg-gray-50 border-transparent hover:bg-gray-100"}`}
-                    >
-                      <div
-                        className={`relative w-5 h-5 flex-shrink-0 rounded-[4px] border flex items-center justify-center transition-colors ${isSelected ? "border-transparent" : "bg-white border-gray-300"}`}
-                        style={{
-                          backgroundColor: isSelected
-                            ? primaryColor
-                            : undefined,
-                        }}
-                      >
-                        {isSelected && (
-                          <svg
-                            className="w-3.5 h-3.5 text-white"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth="3"
-                              d="M5 13l4 4L19 7"
-                            />
-                          </svg>
-                        )}
-                      </div>
-                      <input
-                        type="checkbox"
-                        name={area}
-                        value={area}
-                        checked={isSelected}
-                        onChange={handleInputChange}
-                        className="hidden"
-                      />
-                      <span
-                        className={`text-[12px] md:text-[13px] font-semibold text-left leading-tight flex-1 ${isSelected ? "" : "text-gray-700"}`}
-                        style={{ color: isSelected ? primaryColor : undefined }}
-                      >
-                        {area}
-                      </span>
-                    </label>
-                  );
-                })}
+              {/* Notes */}
+              <div>
+                <label htmlFor="vol-notes" className={labelClasses}>
+                  Notes
+                </label>
+                <FormTextarea
+                  id="vol-notes"
+                  name="notes"
+                  value={formData.notes}
+                  onChange={handleInputChange}
+                  rows="5"
+                  placeholder="Notes"
+                />
               </div>
-            </fieldset>
 
-            <div>
-              <label className={labelClasses}>
-                How many hours per week are you committed to volunteer?
-              </label>
-              <FormInput
-                type="text"
-                inputMode="numeric"
-                name="workingHours"
-                value={formData.workingHours}
-                onChange={handleInputChange}
-                onKeyDown={handleNumericKeyDown}
-                placeholder="Hrs Per Week"
-              />
-            </div>
-
-            <div>
-              <label className={labelClasses}>Notes</label>
-              <FormTextarea
-                name="notes"
-                value={formData.notes}
-                onChange={handleInputChange}
-                rows="10"
-                placeholder="Notes"
-              />
-            </div>
-
-            <div className="bg-gray-100/80 p-4 rounded-md border border-gray-200 flex items-center gap-3">
-              <FormInput
-                type="checkbox"
-                id="terms"
-                name="terms"
-                checked={isTermsAccepted}
-                readOnly
-                onClick={handleTermsClick}
-                className="w-5 h-5 rounded border-gray-300 text-red-600 focus:ring-red-500 cursor-pointer"
-              />
-              <label
-                htmlFor="terms"
-                className="text-sm text-red-700 cursor-pointer select-none"
-                onClick={handleTermsClick}
+              {/* Terms & Conditions Acceptance Banner */}
+              <div
+                className={`p-4 rounded-xl border transition-colors flex items-center gap-3 ${
+                  isTermsAccepted
+                    ? "bg-emerald-50/70 border-emerald-200"
+                    : "bg-[#FEF3C7]/55 border-amber-300/80"
+                }`}
               >
-                Please Accept Our Terms and Conditions.
-              </label>
-            </div>
+                <input
+                  type="checkbox"
+                  id="terms"
+                  name="terms"
+                  checked={isTermsAccepted}
+                  readOnly
+                  onClick={handleTermsClick}
+                  className="w-5 h-5 rounded border-amber-400 cursor-pointer shrink-0"
+                  style={{ accentColor: primaryColor }}
+                />
+                <label
+                  htmlFor="terms"
+                  onClick={handleTermsClick}
+                  className={`text-xs sm:text-sm font-bold cursor-pointer select-none ${
+                    isTermsAccepted ? "text-emerald-900" : ""
+                  }`}
+                  style={!isTermsAccepted ? { color: primaryColor } : undefined}
+                >
+                  Please Accept Our Terms and Conditions.
+                </label>
+              </div>
 
-            <div className="flex justify-center gap-4 pt-4 border-t border-gray-100">
-              <button
-                type="submit"
-                disabled={isSubmitting || isUploading}
-                className="px-10 py-2.5 text-white text-sm font-bold rounded-full transition-all hover:opacity-90 shadow-sm disabled:opacity-50"
-                style={{ backgroundColor: primaryColor }}
-              >
-                {isSubmitting ? "SUBMITTING..." : "SUBMIT"}
-              </button>
-              <button
-                type="button"
-                onClick={handleClearForm}
-                className="px-10 py-2.5 bg-gray-500 hover:bg-gray-600 text-white text-sm font-bold rounded-full transition-all shadow-sm disabled:opacity-50"
-              >
-                CANCEL
-              </button>
-            </div>
-          </form>
+              {/* Submit & Cancel Actions */}
+              <div className="flex flex-wrap justify-center gap-3.5 pt-5 border-t border-amber-900/10">
+                <button
+                  type="submit"
+                  disabled={isSubmitting || isUploading}
+                  className="inline-flex items-center justify-center gap-2 min-w-[160px] h-11 px-8 text-white text-xs sm:text-sm font-extrabold uppercase tracking-wider rounded-xl shadow-md transition-all hover:-translate-y-0.5 hover:opacity-95 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  style={{ backgroundColor: primaryColor }}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2
+                        className="w-4 h-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                      <span>SUBMITTING...</span>
+                    </>
+                  ) : (
+                    "SUBMIT"
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleClearForm}
+                  disabled={isSubmitting}
+                  className="inline-flex items-center justify-center min-w-[140px] h-11 px-8 rounded-xl border border-amber-900/20 bg-white hover:bg-stone-100 text-stone-700 text-xs sm:text-sm font-extrabold uppercase tracking-wider transition-all shadow-2xs disabled:opacity-50 cursor-pointer"
+                >
+                  CANCEL
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
 
-      {/* Render Modal */}
+      {/* Render Code of Conduct Modal */}
       {isTermsModalOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 sm:p-6 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="volunteer-terms-modal-title"
+          onMouseDown={() => setIsTermsModalOpen(false)}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-950/70 backdrop-blur-xs p-4 sm:p-6 animate-in fade-in duration-200"
+        >
+          <div
+            onMouseDown={(e) => e.stopPropagation()}
+            className="bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] rounded-2xl border border-amber-200/90 shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+          >
+            {/* Top Heritage Maroon & Gold Accent Spine */}
+            <div
+              className="h-1.5 w-full shrink-0"
+              style={{
+                background: `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 50%, ${primaryColor} 100%)`,
+              }}
+            />
+
             {/* Modal Header */}
-            <div className="flex justify-between items-center p-6 border-b border-gray-100">
-              <h3 className="text-xl font-bold font-serif uppercase tracking-tight text-gray-900">
-                HTKY VOLUNTEER CODE OF CONDUCT
-              </h3>
-              <button
-                onClick={() => setIsTermsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-700 hover:bg-gray-100 p-2 rounded-full transition-colors focus:outline-none"
-              >
-                <svg
-                  className="w-6 h-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+            <div className="flex justify-between items-center px-6 py-4 bg-[#FAF6F0] border-b border-amber-900/15 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <ShieldCheck
+                  className="w-5 h-5 shrink-0"
+                  style={{ color: primaryColor }}
+                  aria-hidden="true"
+                />
+                <h2
+                  id="volunteer-terms-modal-title"
+                  className="text-lg sm:text-xl font-bold uppercase tracking-tight"
+                  style={{
+                    color: primaryColor,
+                    fontFamily: APP_FONTS?.heading,
+                  }}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
+                  HTKY VOLUNTEER CODE OF CONDUCT
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsTermsModalOpen(false)}
+                aria-label="Close Volunteer Code of Conduct"
+                className="w-8 h-8 rounded-full border border-amber-200/80 bg-white text-stone-500 hover:text-[#900000] hover:bg-red-50 flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
             {/* Modal Scrollable Body */}
-            <div className="p-6 overflow-y-auto space-y-6 text-gray-700 text-[14px] leading-relaxed">
+            <div className="p-6 overflow-y-auto space-y-5 text-stone-700 text-xs sm:text-sm leading-relaxed">
               <p>
                 Volunteers are at the heart of htky. Outstanding Volunteerism is
                 what makes htky a temple that is loved by all devotees. htky’s
@@ -682,7 +844,7 @@ export const VolunteerSignUp = () => {
                 the temple code of conduct and sign this form for our record.
               </p>
 
-              <p className="font-bold text-gray-900">
+              <p className="font-bold text-stone-900 bg-[#FEF3C7]/45 border border-amber-300/60 rounded-xl p-4">
                 I, {formData.firstName} {formData.lastName}, want to serve the
                 Devatas at htky, and the devotee community at htky as a Seva. I
                 recognize that my primary responsibility is to project a
@@ -694,12 +856,17 @@ export const VolunteerSignUp = () => {
               </p>
 
               <div className="space-y-4">
-                {/* Section 1 */}
                 <div>
-                  <h4 className="font-bold text-gray-900">
+                  <h3
+                    className="font-bold text-base"
+                    style={{
+                      color: primaryColor,
+                      fontFamily: APP_FONTS?.heading,
+                    }}
+                  >
                     1. Mutual Respect, Integrity and Courtesy
-                  </h4>
-                  <ul className="list-disc pl-5 mt-2 space-y-1">
+                  </h3>
+                  <ul className="list-disc pl-5 mt-1.5 space-y-1">
                     <li>
                       As a Volunteer, I will treat each other, devotees and
                       employees (staff & Priests) of htky with respect, trust,
@@ -723,12 +890,17 @@ export const VolunteerSignUp = () => {
                   </ul>
                 </div>
 
-                {/* Section 2 */}
                 <div>
-                  <h4 className="font-bold text-gray-900">
+                  <h3
+                    className="font-bold text-base"
+                    style={{
+                      color: primaryColor,
+                      fontFamily: APP_FONTS?.heading,
+                    }}
+                  >
                     2. Use of Respectful Language
-                  </h4>
-                  <ul className="list-disc pl-5 mt-2 space-y-1">
+                  </h3>
+                  <ul className="list-disc pl-5 mt-1.5 space-y-1">
                     <li>
                       I will abide by the following creed, "
                       <span className="font-bold">CARE</span> -{" "}
@@ -747,12 +919,17 @@ export const VolunteerSignUp = () => {
                   </ul>
                 </div>
 
-                {/* Section 3 */}
                 <div>
-                  <h4 className="font-bold text-gray-900">
+                  <h3
+                    className="font-bold text-base"
+                    style={{
+                      color: primaryColor,
+                      fontFamily: APP_FONTS?.heading,
+                    }}
+                  >
                     3. Reporting Protocols
-                  </h4>
-                  <ul className="list-disc pl-5 mt-2 space-y-1">
+                  </h3>
+                  <ul className="list-disc pl-5 mt-1.5 space-y-1">
                     <li>
                       Differences of opinion shall be resolved with mutual and
                       cordial discussions and by following appropriate reporting
@@ -776,22 +953,25 @@ export const VolunteerSignUp = () => {
                 </div>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-gray-100">
-                <p className="font-bold text-gray-900 mb-4">
+              <div className="pt-4 mt-4 border-t border-amber-900/15">
+                <p className="font-bold text-stone-900 mb-3">
                   I have read the htky Volunteer Code of Conduct and understand
                   that I will be held accountable for my actions.
                 </p>
-                <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-12">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-12 text-xs sm:text-sm">
                   <p>
                     Accepted:{" "}
-                    <span className="underline font-medium px-2">
+                    <span
+                      className="underline font-bold px-2"
+                      style={{ color: primaryColor }}
+                    >
                       {`${formData.firstName} ${formData.lastName}`.trim() ||
                         "___________________"}
                     </span>
                   </p>
                   <p>
                     Date:{" "}
-                    <span className="font-medium">
+                    <span className="font-bold text-stone-900">
                       {new Date().toLocaleDateString("en-GB")}
                     </span>
                   </p>
@@ -800,14 +980,21 @@ export const VolunteerSignUp = () => {
             </div>
 
             {/* Modal Footer */}
-            <div className="p-6 border-t border-gray-100 bg-gray-50 flex justify-end">
+            <div className="px-6 py-4 border-t border-amber-900/15 bg-[#FAF6F0] flex justify-end gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsTermsModalOpen(false)}
+                className="px-5 py-2.5 rounded-xl border border-amber-900/20 bg-white hover:bg-stone-100 text-stone-700 text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                Close
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   setIsTermsAccepted(true);
                   setIsTermsModalOpen(false);
                 }}
-                className="px-8 py-2.5 text-white font-bold rounded-full transition-all hover:opacity-90 shadow-sm"
+                className="px-7 py-2.5 text-white text-xs font-extrabold uppercase tracking-wider rounded-xl transition-all hover:opacity-95 shadow-sm cursor-pointer"
                 style={{ backgroundColor: primaryColor }}
               >
                 Accept
