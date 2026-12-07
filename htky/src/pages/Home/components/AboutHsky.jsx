@@ -1,33 +1,42 @@
 /**
- * @file src/components/AboutHtky/AboutHtky.jsx
- * @description About section updated to match the deep red layout from the new screenshot, preserving original fonts.
+ * @file src/pages/Home/components/AboutHsky.jsx
+ * @description About HSKY section on a rich Heritage Maroon & Saffron Gold surface.
+ * Uses static ES6 asset imports, `APP_COLORS` / `APP_FONTS` theme tokens,
+ * and consumes `useGetAboutHsky` with zero business logic in JSX.
  */
 
 import { useNavigate } from "react-router-dom";
+import { Send } from "lucide-react";
 import { useGetAboutHsky } from "../../../hooks/queries/Home/useAboutHinduSchool";
+import { APP_COLORS } from "../../../constants/appColors";
+import { APP_FONTS } from "../../../constants/appTheme";
+import borderImg from "../../../assets/border.png";
 
 export const AboutHsky = () => {
   const navigate = useNavigate();
-  const { data: aboutList, isLoading } = useGetAboutHsky();
+  const { data: aboutList, isLoading, isError } = useGetAboutHsky();
 
   if (isLoading) {
     return (
-      <section className="w-full py-16 bg-[#800000]">
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section
+        className="w-full py-12 md:py-16"
+        style={{ backgroundColor: APP_COLORS.primary }}
+        aria-busy="true"
+        aria-label="Loading About HSKY"
+      >
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
           <div className="animate-pulse flex flex-col items-center">
-            {/* Skeleton Title */}
-            <div className="h-10 bg-white/20 rounded w-64 mb-4" />
-            <div className="h-4 bg-white/20 rounded w-48 mb-12" />
+            <div className="h-9 bg-white/20 rounded w-64 mb-4" />
+            <div className="h-4 bg-white/15 rounded w-48 mb-10" />
 
-            {/* Skeleton Content */}
-            <div className="w-full flex flex-col lg:flex-row gap-8 lg:gap-14">
-              <div className="w-full lg:w-1/2 h-80 sm:h-96 bg-white/20 rounded-md" />
-              <div className="w-full lg:w-1/2 space-y-4 pt-4">
-                <div className="h-4 bg-white/20 rounded w-full" />
-                <div className="h-4 bg-white/20 rounded w-full" />
-                <div className="h-4 bg-white/20 rounded w-5/6" />
-                <div className="flex justify-end pt-6">
-                  <div className="h-10 bg-white/20 rounded w-36" />
+            <div className="w-full flex flex-col lg:flex-row gap-8 lg:gap-12">
+              <div className="w-full lg:w-1/2 h-72 sm:h-80 bg-white/15 rounded-xl" />
+              <div className="w-full lg:w-1/2 space-y-4 pt-2">
+                <div className="h-4 bg-white/15 rounded w-full" />
+                <div className="h-4 bg-white/15 rounded w-full" />
+                <div className="h-4 bg-white/15 rounded w-5/6" />
+                <div className="flex justify-end pt-4">
+                  <div className="h-10 bg-white/20 rounded-lg w-36" />
                 </div>
               </div>
             </div>
@@ -37,31 +46,43 @@ export const AboutHsky = () => {
     );
   }
 
-  if (!aboutList || aboutList.length === 0) {
+  if (isError || !Array.isArray(aboutList) || aboutList.length === 0) {
     return null;
   }
 
   return (
-    <section className="w-full py-12 lg:py-10 bg-[#800000] overflow-hidden">
-      <div className="w-full max-w-8xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section
+      className="w-full md:py-8 border-y-2 overflow-hidden"
+      style={{
+        background: `linear-gradient(135deg, ${APP_COLORS.primary} 0%, #5C0000 55%, ${APP_COLORS.primary} 100%)`,
+        borderColor: APP_COLORS.secondary,
+      }}
+    >
+      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
         {aboutList.map((item, index) => {
           const isEven = index % 2 === 0;
 
           return (
             <div
               key={item.id || index}
-              className={`flex flex-col ${index !== 0 ? "mt-20" : ""}`}
+              className={`flex flex-col ${index !== 0 ? "border-t border-amber-300/20" : ""}`}
             >
-              {/* Top Centered Title & Divider */}
-              <div className="flex flex-col items-center justify-center text-center mb-10 sm:mb-10">
-                <h2 className="text-2xl sm:text-3xl lg:text-5xl font-extrabold text-white font-serif leading-tight tracking-wide">
+              {/* Centered Title & Decorative Divider */}
+              <div className="flex flex-col items-center justify-center text-center sm:mb-10">
+                <h2
+                  className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white leading-tight tracking-wide"
+                  style={{ fontFamily: APP_FONTS.heading }}
+                >
                   {item.title}
                 </h2>
+
                 <div className="flex justify-center mt-3">
                   <img
-                    src="/src/assets/border.png"
-                    alt="divider"
-                    className="w-48 sm:w-80 lg:w-96 h-auto object-cover pointer-events-none"
+                    src={borderImg}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-48 sm:w-72 lg:w-80 h-auto object-contain opacity-90 pointer-events-none"
+                    loading="lazy"
                     onError={(e) => {
                       e.currentTarget.style.display = "none";
                     }}
@@ -69,50 +90,64 @@ export const AboutHsky = () => {
                 </div>
               </div>
 
-              {/* Content Row: Image and Text */}
+              {/* Alternating Split Content Row */}
               <div
                 className={`flex flex-col ${
                   isEven ? "lg:flex-row" : "lg:flex-row-reverse"
-                } items-stretch gap-8 sm:gap-10 lg:gap-10`}
+                } items-center gap-8 lg:gap-12`}
               >
-                {/* Image Side (Clean edges like screenshot) */}
-                <div className="w-full lg:w-1/2 flex justify-center">
-                  <div className="w-full max-w-xl overflow-hidden shadow-xl rounded-sm">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title || "About Section"}
-                      className="w-full h-full min-h-[300px] lg:min-h-[360px] object-cover transition-transform duration-500 hover:scale-[1.02]"
-                      loading="lazy"
-                    />
+                {/* Framed Image Column */}
+                {item.imageUrl && (
+                  <div className="w-full lg:w-1/2 flex justify-center">
+                    <div
+                      className="w-full max-w-xl overflow-hidden rounded-2xl border-2 shadow-xl bg-black/20"
+                      style={{ borderColor: "rgba(251, 191, 36, 0.45)" }}
+                    >
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title || "Hindu School of Kentucky"}
+                        className="w-full h-72 sm:h-80 lg:h-[350px] object-cover transition-transform duration-500 hover:scale-[1.03]"
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
 
-                {/* Text Content Side */}
-                <div className="w-full lg:w-1/2 flex flex-col justify-center space-y-6">
-                  {/* Description */}
-                  <p className="text-base sm:text-lg lg:text-xl text-white text-justify leading-relaxed font-normal">
+                {/* Description & CTA Column */}
+                <div
+                  className={`w-full ${
+                    item.imageUrl ? "lg:w-1/2" : "lg:max-w-4xl mx-auto"
+                  } flex flex-col justify-center space-y-6`}
+                >
+                  <p
+                    className="text-sm sm:text-base lg:text-lg text-amber-50/95 text-justify leading-relaxed font-normal"
+                    style={{ fontFamily: APP_FONTS.body }}
+                  >
                     {item.description}
                   </p>
 
-                  {/* Dynamic CTA Button (Right Aligned like SS) */}
                   {Array.isArray(item.buttons) && item.buttons.length > 0 && (
-                    <div className="pt-2 flex flex-wrap items-center justify-end w-full">
+                    <div className="pt-1 flex flex-wrap items-center justify-end gap-3 w-full">
                       {item.buttons.map((btn, idx) => (
                         <button
                           key={idx}
+                          type="button"
                           onClick={() => navigate(btn.path)}
-                          className="group flex items-center justify-center gap-2 px-6 py-2.5 rounded-sm text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-300 shadow-md transform active:scale-95 bg-transparent text-white border border-white hover:bg-white/10"
+                          className="group inline-flex h-10 items-center justify-center gap-2 px-6 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+                          style={{
+                            backgroundColor: APP_COLORS.secondary,
+                            color: "#2A1700",
+                            fontFamily: APP_FONTS.body,
+                          }}
                         >
-                          {btn.label}
-                          {/* Paper Plane Icon matches the Screenshot */}
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            className="w-4 h-4 transform transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
-                          >
-                            <path d="M3.478 2.404a.75.75 0 00-.926.941l2.432 7.905H13.5a.75.75 0 010 1.5H4.984l-2.432 7.905a.75.75 0 00.926.94 60.519 60.519 0 0018.445-8.986.75.75 0 000-1.218A60.517 60.517 0 003.478 2.404z" />
-                          </svg>
+                          <span>{btn.label}</span>
+                          <Send
+                            className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            aria-hidden="true"
+                          />
                         </button>
                       ))}
                     </div>
