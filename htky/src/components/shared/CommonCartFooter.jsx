@@ -1,4 +1,13 @@
+/**
+ * @file htky/src/components/shared/CommonCartFooter.jsx
+ * @description Flicker-free, responsive High-Contrast Deep Maroon Floating Cart Summary Bar for HTKY.
+ * Keeps mobile view compact and overlap-free by using a concise single-line label and
+ * right-aligned CTA button on narrow screens (`< 640px`), while preserving the full
+ * descriptive readout on `sm:` and larger viewports.
+ */
+
 import { useNavigate } from "react-router-dom";
+import { ShoppingBag, ArrowRight } from "lucide-react";
 import { useCartStore } from "../../store/useCartStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useModalStore } from "../../store/useModalStore";
@@ -20,7 +29,6 @@ export const CommonCartFooter = ({
   const openModal = useModalStore((state) => state.openModal);
 
   const handleProceedToCheckout = () => {
-    // Cart Empty Check
     if (totalCount === 0) {
       if (typeof showToast === "function") {
         showToast(
@@ -33,13 +41,11 @@ export const CommonCartFooter = ({
       return;
     }
 
-    // Signin Mandatory
     if (!isAuthenticated) {
       openModal("SIGN_IN");
       return;
     }
 
-    // Navigate to Checkout
     if (typeof onCheckoutClick === "function") {
       onCheckoutClick();
       return;
@@ -49,51 +55,68 @@ export const CommonCartFooter = ({
   };
 
   return (
-    <aside
-      role="region"
-      aria-label="Shopping Cart Summary"
-      className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-2xl py-3.5 px-4 sm:px-8 z-40 animate-in fade-in slide-in-from-bottom-2 duration-200"
-    >
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
-        {/* Cart Item Count & Total */}
-        <div className="flex items-center gap-3 sm:gap-4">
-          <div
-            className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-900 font-extrabold text-sm shrink-0 shadow-xs"
-            aria-label={`${totalCount} items in cart`}
-          >
-            {totalCount}
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] sm:text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-              Total Amount
-            </span>
-            <span className="text-lg sm:text-2xl font-serif font-bold text-gray-900 leading-tight">
-              {currencySymbol}
-              {Number(totalAmount || 0).toFixed(2)}
-            </span>
-          </div>
-        </div>
+    <div className="sticky bottom-3 sm:bottom-4 z-40 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 mt-6 pointer-events-none">
+      <aside
+        role="region"
+        aria-label="Shopping Cart Summary"
+        className="pointer-events-auto w-full rounded-2xl border-2 border-amber-400/75 bg-gradient-to-r from-[#4A0404] via-[#7A0000] to-[#4A0404] text-white shadow-[0_14px_34px_-6px_rgba(43,0,0,0.55)] px-3.5 py-2.5 sm:px-6 sm:py-3.5 transition-shadow duration-200"
+      >
+        <div className="flex items-center justify-between gap-3 sm:gap-4">
+          {/* Cart Item Count & Total */}
+          <div className="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
+            <div className="relative h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/10 border border-amber-300/45 flex items-center justify-center text-amber-300 shrink-0">
+              <ShoppingBag
+                className="w-4 h-4 sm:w-5 sm:h-5"
+                aria-hidden="true"
+              />
+              <span
+                aria-label={`${totalCount} items in cart`}
+                className="absolute -top-1.5 -right-1.5 min-w-[18px] sm:min-w-[20px] h-[18px] sm:h-5 px-1 rounded-full bg-amber-400 text-[#3B0000] font-extrabold text-[10px] sm:text-[11px] flex items-center justify-center shadow-xs border border-[#4A0404]"
+              >
+                {totalCount}
+              </span>
+            </div>
 
-        {/* Checkout Button */}
-        <button
-          type="button"
-          onClick={handleProceedToCheckout}
-          disabled={totalCount === 0}
-          className={`px-5 sm:px-8 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm tracking-wider uppercase transition-all duration-200 shadow-sm flex items-center justify-center gap-2 cursor-pointer ${
-            totalCount > 0
-              ? "bg-[#900000] text-amber-300 hover:bg-[#7a0000] active:scale-95 shadow-amber-900/10"
-              : "bg-gray-200 text-gray-400 cursor-not-allowed shadow-none"
-          }`}
-        >
-          <span>{buttonLabel}</span>
-          <span
-            aria-hidden="true"
-            className="text-base sm:text-lg leading-none"
+            <div className="flex flex-col min-w-0">
+              {/* Concise single-line label on mobile (< 640px) */}
+              <span className="sm:hidden text-[10px] font-bold text-amber-300/90 uppercase tracking-wider truncate">
+                Total Amount
+              </span>
+              {/* Full descriptive label on sm+ */}
+              <span className="hidden sm:inline text-[11px] font-bold text-amber-300/90 uppercase tracking-[0.14em] truncate">
+                {totalCount === 1
+                  ? "1 Offering Selected"
+                  : `${totalCount} Offerings Selected`}{" "}
+                • Total Amount
+              </span>
+
+              <span className="text-lg sm:text-2xl font-serif font-extrabold text-white leading-tight truncate">
+                {currencySymbol}
+                {Number(totalAmount || 0).toFixed(2)}
+              </span>
+            </div>
+          </div>
+
+          {/* Checkout Button */}
+          <button
+            type="button"
+            onClick={handleProceedToCheckout}
+            disabled={totalCount === 0}
+            className={`px-4 sm:px-7 py-2.5 sm:py-3 rounded-xl font-extrabold text-xs sm:text-sm tracking-wider uppercase whitespace-nowrap transition-all duration-200 inline-flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 ${
+              totalCount > 0
+                ? "bg-amber-400 text-[#3B0000] hover:bg-amber-300 hover:shadow-[0_6px_18px_-4px_rgba(251,191,36,0.5)] active:scale-95 cursor-pointer shadow-sm"
+                : "bg-white/15 text-white/40 cursor-not-allowed shadow-none"
+            }`}
           >
-            →
-          </span>
-        </button>
-      </div>
-    </aside>
+            <span className="sm:hidden">Checkout</span>
+            <span className="hidden sm:inline">{buttonLabel}</span>
+            <ArrowRight
+              className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </aside>
+    </div>
   );
 };
