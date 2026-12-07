@@ -1,10 +1,3 @@
-/**
- * @file htky/src/hooks/queries/Footer/useGetFooterSettings.js
- * @description TanStack Query hook to fetch Footer configuration.
- * Includes a fail-safe data adapter to gracefully map contact info,
- * timings, social links, policy HTML content, and static navigation links.
- */
-
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../../../api/client";
 import { BASE_URL, ENDPOINTS } from "../../../constants/apiConstants";
@@ -16,7 +9,7 @@ import { buildComponentConfigPayload } from "../../../utils/apiPayloadBuilder";
 /**
  * Static Footer Links Data (Centralized configuration for Footer navigation & policies)
  */
-export const FOOTER_STATIC_DATA = {
+export const FOOTER_STATIC_DATA = Object.freeze({
     aboutUsLinks: [
         { label: "Hindu School", path: APP_URLS.HSKY_URL, isExternal: true },
         { label: "Membership", path: ROUTES.membership || "/membership", isExternal: false },
@@ -34,22 +27,43 @@ export const FOOTER_STATIC_DATA = {
         { label: APP_STRINGS.security, path: ROUTES.security || "/security" },
     ],
     contactUsPath: ROUTES.contactUs || "/contact-us",
+});
+
+const sanitizePolicyHtml = (rawHtml) => {
+    if (!rawHtml || typeof rawHtml !== "string") {
+        return "";
+    }
+
+    return rawHtml
+        .replace(/<(script|iframe|object|embed|style|link|meta)[^>]*>[\s\S]*?<\/\1>/gi, "")
+        .replace(/<(script|iframe|object|embed|style|link|meta)[^>]*\/?>/gi, "")
+        .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+        .replace(/\s+href\s*=\s*(?:"javascript:[^"]*"|'javascript:[^']*')/gi, ' href="#"')
+        .replace(/<\/?bdt[^>]*>/gi, "")
+        .replace(/\s+(?:style|align|data-custom-class|data-id|data-type|data-record-question-key)\s*=\s*(?:"[^"]*"|'[^']*')/gi, "")
+        .replace(/<a\s+([^>]*href\s*=\s*["']https?:\/\/[^"']+["'][^>]*)>/gi, (match, attrs) => {
+            if (/rel\s*=/i.test(attrs)) return match;
+            return `<a ${attrs} rel="noopener noreferrer">`;
+        })
+        .trim();
 };
 
 /**
- * 1. Data Adapter ("Mapper" Equivalent)
- * Extracts the 0th index object and neutralizes undefined/null values.
+ * 1. Data Adapter
+ * Extracts the 0th index object and normalizes contact info, timings, social links,
+ * and sanitized policy HTML strings.
+ *
  * @param {Object} rawData - Raw JSON response from the API
  * @returns {Object|null} Cleaned footer configuration object
  */
 export const adaptFooterData = (rawData) => {
     try {
-        if (!rawData?.data || rawData.data.length === 0) {
-            console.warn("[Adapter] Footer API returned empty data. Using fallback.");
+        const records = Array.isArray(rawData?.data) ? rawData.data : [];
+        if (records.length === 0) {
             return null;
         }
 
-        const footerItem = rawData.data[0];
+        const footerItem = records[0];
         if (!footerItem) return null;
 
         let formattedLogoUrl = null;
@@ -60,6 +74,7 @@ export const adaptFooterData = (rawData) => {
         }
 
         return {
+            id: footerItem?._id || "",
             phone: footerItem?.phone || "",
             email: footerItem?.email || "",
             address: footerItem?.refDataCode || "",
@@ -72,35 +87,53 @@ export const adaptFooterData = (rawData) => {
             twitterLink: footerItem?.twitterLink || "",
             youtubeLink: footerItem?.youtubeLink || "",
             instagramLink: footerItem?.instagramLink || "",
-            copyright: footerItem?.copyRight || "",
-            termsOfUse: footerItem?.termsOfUse || "",
-            privacyPolicy: footerItem?.privacyPolicy || "",
-            security: footerItem?.securityPage || "",
+            copyright: sanitizePolicyHtml(footerItem?.copyRight),
+            termsOfUse: sanitizePolicyHtml(footerItem?.termsOfUse),
+            privacyPolicy: sanitizePolicyHtml(footerItem?.privacyPolicy),
+            security: sanitizePolicyHtml(footerItem?.securityPage),
             aboutUsLinks: FOOTER_STATIC_DATA.aboutUsLinks,
             policyLinks: FOOTER_STATIC_DATA.policyLinks,
             contactUsPath: FOOTER_STATIC_DATA.contactUsPath,
         };
     } catch (error) {
-        console.error("[Adapter Error] Failed to map Footer Data:", error);
+        console.error(`[HTKY_APM][FOOTER_ADAPTER_ERROR] ${new Date().toISOString()}`, {
+            message: error?.message || error,
+        });
         return null;
     }
 };
 
 /**
  * 2. Service Function
+ * Executes network call with AbortController signal and structured error logging.
+ *
+ * @param {{ signal?: AbortSignal }} context - TanStack Query context
+ * @returns {Promise<Object|null>} Adapted footer settings
  */
 const fetchFooterSettings = async ({ signal }) => {
-    const payload = buildComponentConfigPayload({
-        moduleName: "Footer Settings",
-        aspectType: "footerSettings",
-        query: { aspectType: "footerSettings" },
-    });
+    try {
+        const payload = buildComponentConfigPayload({
+            moduleName: "Footer Settings",
+            aspectType: "footerSettings",
+            query: { aspectType: "footerSettings" },
+        });
 
-    const response = await apiClient.post(ENDPOINTS.FILTER_API, payload, {
-        signal,
-    });
+        const response = await apiClient.post(ENDPOINTS.FILTER_API, payload, {
+            signal,
+        });
 
-    return adaptFooterData(response);
+        return adaptFooterData(response);
+    } catch (error) {
+        if (error?.name === "CanceledError" || error?.name === "AbortError" || error?.isCanceled) {
+            throw error;
+        }
+
+        console.error(`[HTKY_APM][FOOTER_SETTINGS_FETCH_FAILED] ${new Date().toISOString()}`, {
+            message: error?.message || error,
+            status: error?.response?.status,
+        });
+        throw error;
+    }
 };
 
 /**
@@ -116,16 +149,17 @@ export const useGetFooterSettings = () => {
     });
 };
 
-// 2. BACKGROUND MUSIC ADAPTER & HOOK
+// BACKGROUND MUSIC ADAPTER & HOOK
 export const adaptBackgroundMusicData = (rawData) => {
     try {
-        if (!rawData?.data || rawData.data.length === 0) return null;
+        const records = Array.isArray(rawData?.data) ? rawData.data : [];
+        if (records.length === 0) return null;
 
         const todayDay = new Date()
             .toLocaleDateString("en-US", { weekday: "long" })
             .toUpperCase();
         const todayMusic =
-            rawData.data.find((m) => m.dayName === todayDay) || rawData.data[0];
+            records.find((m) => m.dayName === todayDay) || records[0];
 
         if (!todayMusic?.refDataName) return null;
 
@@ -136,23 +170,37 @@ export const adaptBackgroundMusicData = (rawData) => {
                 : `${BASE_URL}${todayMusic.refDataName}`,
         };
     } catch (error) {
-        console.error("[Adapter Error] Failed to map Background Music:", error);
+        console.error(`[HTKY_APM][BACKGROUND_MUSIC_ADAPTER_ERROR] ${new Date().toISOString()}`, {
+            message: error?.message || error,
+        });
         return null;
     }
 };
 
 const fetchBackgroundMusic = async ({ signal }) => {
-    const payload = buildComponentConfigPayload({
-        moduleName: "Background Music",
-        aspectType: "backgroundMusic",
-        query: { aspectType: "backgroundMusic", status: "ACTIVE" },
-        skip: 0,
-        next: 10,
-    });
-    const response = await apiClient.post(ENDPOINTS.FILTER_API, payload, {
-        signal,
-    });
-    return adaptBackgroundMusicData(response);
+    try {
+        const payload = buildComponentConfigPayload({
+            moduleName: "Background Music",
+            aspectType: "backgroundMusic",
+            query: { aspectType: "backgroundMusic", status: "ACTIVE" },
+            skip: 0,
+            next: 10,
+        });
+        const response = await apiClient.post(ENDPOINTS.FILTER_API, payload, {
+            signal,
+        });
+        return adaptBackgroundMusicData(response);
+    } catch (error) {
+        if (error?.name === "CanceledError" || error?.name === "AbortError" || error?.isCanceled) {
+            throw error;
+        }
+
+        console.error(`[HTKY_APM][BACKGROUND_MUSIC_FETCH_FAILED] ${new Date().toISOString()}`, {
+            message: error?.message || error,
+            status: error?.response?.status,
+        });
+        throw error;
+    }
 };
 
 export const useGetBackgroundMusic = () => {
