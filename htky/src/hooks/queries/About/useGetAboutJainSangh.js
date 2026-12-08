@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
+import mahavir_swami from '../../../assets/mahavir-swami.jpg';
 
 const DEFAULT_JAIN_SANGH_DATA = {
     headerInfo: {
         title: "Jain Sangh",
-        image: "/src/assets/mahavir-swami.jpg",
+        image: mahavir_swami,
         schedule: [
             { label: "Puja/Bhavana", value: "Every 3rd Saturday" },
             { label: "Puja Timings", value: "10:30 AM" },
