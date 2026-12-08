@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
+import sai_baba from '../../../assets/sai_baba.jpg';
 
 const DEFAULT_SAI_SATSANG_DATA = {
     headerInfo: {
         title: "SHIRDI SAI SATSANG",
-        image: "/src/assets/sai_baba.jpg",
+        image: sai_baba,
         scheduleNote: "Every Thursday and on Ram Navami, Guru Poornima, Dussehra",
         venue: "HTKY Private Puja Room",
         schedule: [
