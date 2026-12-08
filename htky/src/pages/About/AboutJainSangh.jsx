@@ -1,40 +1,128 @@
+/**
+ * @file src/pages/About/AboutJainSangh.jsx
+ * @description Compact, cohesive Heritage Maroon & Warm Saffron Gold UI for Jain Sangh.
+ * Consumes `useGetJainSangh`, aligns with the site's `max-w-7xl` grid, preserves the
+ * temple pattern background with a warm-ivory veil, and presents the sacred portrait,
+ * weekly schedule, ethical vows, philosophical pillars, community programs, and contacts.
+ */
+
+import {
+  Calendar,
+  Sparkles,
+  BookOpen,
+  Compass,
+  Users,
+  ArrowUpRight,
+  Phone,
+  AlertCircle,
+} from "lucide-react";
 import { useGetJainSangh } from "../../hooks/queries/About/useGetAboutJainSangh";
 import { APP_COLORS } from "../../constants/appColors";
+import { APP_FONTS } from "../../constants/appTheme";
 
 export const AboutJainSangh = () => {
-  const { data, isLoading, isError } = useGetJainSangh();
+  const { data, isLoading, isError, refetch } = useGetJainSangh();
 
   const primaryColor = APP_COLORS?.primary || "#900000";
+  const secondaryColor = APP_COLORS?.secondary || "#F59E0B";
 
+  // 1. Loading State: Matched Heritage Skeleton
   if (isLoading) {
     return (
-      <section className="w-full py-16 bg-slate-50/50 min-h-screen">
-        <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-16 space-y-12 animate-pulse">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-5 h-96 bg-gray-200 rounded-2xl" />
-            <div className="lg:col-span-7 space-y-6">
-              <div className="h-10 bg-gray-200 rounded-lg w-1/2" />
-              <div className="h-6 bg-gray-200 rounded w-3/4" />
-              <div className="h-6 bg-gray-200 rounded w-2/3" />
+      <section
+        className="relative w-full py-10 sm:py-12 px-4 sm:px-6 lg:px-8 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-top"
+        aria-busy="true"
+        aria-label="Loading Jain Sangh details"
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/92 via-[#FAF4E8]/90 to-[#F6EDE0]/94 pointer-events-none"
+        />
+        <div className="w-full max-w-7xl mx-auto relative z-10 space-y-6 animate-pulse">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <div className="lg:col-span-5 h-80 sm:h-96 rounded-2xl bg-amber-100/75 border border-amber-900/15" />
+            <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
+              <div className="space-y-2.5">
+                <div className="h-5 w-36 rounded-full bg-amber-200/80" />
+                <div className="h-10 w-72 rounded-xl bg-amber-900/15" />
+              </div>
+              <div className="h-56 rounded-2xl bg-[#FFFDF9] border border-amber-900/15 p-5 space-y-3">
+                <div className="h-5 w-44 rounded bg-amber-900/15" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="h-16 rounded-xl bg-amber-50" />
+                  <div className="h-16 rounded-xl bg-amber-50" />
+                  <div className="h-16 rounded-xl bg-amber-50" />
+                  <div className="h-16 rounded-xl bg-amber-50" />
+                </div>
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8">
-            <div className="h-48 bg-gray-200 rounded-xl" />
-            <div className="h-48 bg-gray-200 rounded-xl" />
-            <div className="h-48 bg-gray-200 rounded-xl" />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={i}
+                className="h-40 rounded-2xl bg-[#FFFDF9] border border-amber-900/15"
+              />
+            ))}
           </div>
+
+          <div className="h-56 rounded-2xl bg-[#FFFDF9] border border-amber-900/15" />
         </div>
       </section>
     );
   }
 
-  // ERROR / EMPTY STATE
-
-  if (isError || !data) {
+  // 2. Error State
+  if (isError) {
     return (
-      <section className="w-full py-24 flex justify-center items-center bg-white">
-        <div className="p-8 rounded-2xl bg-amber-50/50 border border-amber-200/60 max-w-md text-center shadow-sm">
-          <p className="text-lg font-semibold text-gray-700">
+      <section
+        className="relative w-full min-h-[60vh] flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-top"
+        role="alert"
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/92 via-[#FAF4E8]/90 to-[#F6EDE0]/94 pointer-events-none"
+        />
+        <div className="max-w-md mx-auto relative z-10 bg-white rounded-2xl border border-[#900000]/20 px-7 py-9 text-center shadow-sm">
+          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-[#FDF2F2] border border-[#900000]/20 flex items-center justify-center text-[#900000]">
+            <AlertCircle className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <h2
+            className="text-lg font-bold"
+            style={{ color: primaryColor, fontFamily: APP_FONTS?.heading }}
+          >
+            Unable to Load Jain Sangh Details
+          </h2>
+          <p className="mt-1.5 text-sm text-stone-600 leading-relaxed">
+            Jain Sangh information could not be retrieved right now. Please try
+            again.
+          </p>
+          {typeof refetch === "function" && (
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="mt-4 inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-white text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-95 cursor-pointer"
+              style={{ backgroundColor: primaryColor }}
+            >
+              Try Again
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  // 3. Empty State
+  if (!data) {
+    return (
+      <section className="relative w-full min-h-[60vh] flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-top">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/92 via-[#FAF4E8]/90 to-[#F6EDE0]/94 pointer-events-none"
+        />
+        <div className="max-w-md mx-auto relative z-10 bg-white rounded-2xl border border-amber-900/15 px-7 py-9 text-center shadow-sm">
+          <p className="text-base font-semibold text-stone-700">
             Jain Sangh details are currently unavailable.
           </p>
         </div>
@@ -42,242 +130,394 @@ export const AboutJainSangh = () => {
     );
   }
 
-  // MAIN PREMIUM RENDER
+  const { headerInfo, aboutSection, communitySection, contactSection } = data;
 
+  // 4. Main Heritage Render
   return (
-    <section className="w-full py-12 lg:py-20 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-contain bg-top">
-      <div className="w-full max-w-[1800px] mx-auto px-4 sm:px-8 lg:px-16 space-y-16">
-        {/* 1. Hero Section (Image + Title & Schedule Bento Card) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
-          {/* Left: Image Card with Ambient Blur */}
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="relative group w-full max-w-lg lg:max-w-none">
-              <div
-                className="absolute -inset-1.5 rounded-3xl blur-md opacity-25 group-hover:opacity-45 transition duration-500"
-                style={{ backgroundColor: primaryColor }}
-              />
-              <div className="relative overflow-hidden rounded-2xl border border-amber-100 shadow-xl bg-white">
-                <img
-                  src={data.headerInfo.image}
-                  alt="Mahavir Swami"
-                  className="w-full h-80 sm:h-96 lg:h-[460px] object-cover object-center transform group-hover:scale-105 transition duration-700 ease-out"
-                  loading="lazy"
-                  onError={(e) => (e.target.style.display = "none")}
+    <section
+      aria-labelledby="about-jain-sangh-heading"
+      className="relative w-full py-8 sm:py-11 px-4 sm:px-6 lg:px-8 pb-16 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-cover bg-top text-stone-900 antialiased selection:bg-[#FEF3C7] selection:text-[#900000]"
+      style={{ fontFamily: APP_FONTS?.body }}
+    >
+      {/* Gentle Warm-Ivory Veil preserving the background motif */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/92 via-[#FAF4E8]/90 to-[#F6EDE0]/94 pointer-events-none"
+      />
+
+      <div className="w-full max-w-7xl mx-auto relative z-10 space-y-6 sm:space-y-8">
+        {/* 1. HERO ROW: Framed Sacred Portrait + Title & Weekly Schedule */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          {/* Left 5 Cols: Sacred Portrait Card with Heritage Caption Footer */}
+          <div className="lg:col-span-5 flex">
+            <figure className="w-full rounded-2xl border border-[#E9D8BA] bg-[#3E1608] shadow-[0_10px_28px_-10px_rgba(92,0,0,0.22)] overflow-hidden flex flex-col justify-between group">
+              <div className="relative flex-1 min-h-[280px] sm:min-h-[340px] overflow-hidden bg-[#2C0E04]">
+                {headerInfo?.image ? (
+                  <img
+                    src={headerInfo.image}
+                    alt={headerInfo?.imageCaption || "Bhagwan Mahavir Swami"}
+                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-amber-200/70 text-sm font-medium">
+                    Bhagwan Mahavir Swami
+                  </div>
+                )}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#3E1608] via-[#3E1608]/55 to-transparent pointer-events-none"
                 />
               </div>
-            </div>
+
+              <figcaption
+                className="px-4 py-2.5 bg-gradient-to-r from-[#461808] via-[#591F0B] to-[#461808] border-t border-amber-400/25 flex items-center justify-center gap-2.5 text-center text-xs sm:text-[13px] font-semibold tracking-wide text-[#FDE68A]"
+                style={{ fontFamily: APP_FONTS?.heading }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rotate-45 bg-[#F59E0B] shrink-0"
+                />
+                <span>
+                  {headerInfo?.imageCaption || "Bhagwan Mahavir Swami"}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rotate-45 bg-[#F59E0B] shrink-0"
+                />
+              </figcaption>
+            </figure>
           </div>
 
-          {/* Right: Title & Schedule Panel */}
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-            <div>
+          {/* Right 7 Cols: Title & Weekly Schedule Card */}
+          <div className="lg:col-span-7 flex flex-col justify-between space-y-4">
+            <header className="space-y-1.5">
               <span
-                className="text-xs sm:text-sm font-bold tracking-widest uppercase px-3.5 py-1.5 rounded-full bg-amber-100/70 border border-amber-200 inline-block mb-3"
-                style={{ color: primaryColor }}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF3C7]/90 border border-amber-300/80 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em]"
+                style={{ color: "#855300" }}
               >
-                Spiritual Heritage
+                <Sparkles
+                  className="w-3 h-3 text-[#B45309]"
+                  aria-hidden="true"
+                />
+                <span>Spiritual Heritage</span>
               </span>
-              <h1
-                className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight font-serif leading-tight"
-                style={{ color: primaryColor }}
-              >
-                {data.headerInfo.title}
-              </h1>
-            </div>
 
-            {/* Schedule Bento Box */}
-            <div className="bg-white/80 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-amber-100/80 shadow-lg shadow-amber-950/5 space-y-4">
-              <h2 className="text-xs uppercase tracking-wider font-bold text-gray-400">
-                Weekly Schedule & Rituals
-              </h2>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {data.headerInfo.schedule.map((item, idx) => (
-                  <li
-                    key={idx}
-                    className="flex flex-col p-3.5 rounded-xl bg-amber-50/40 border border-amber-100/50 hover:bg-amber-50/80 transition-colors"
-                  >
-                    <span className="font-bold text-gray-900 text-base">
-                      {item.label}
-                    </span>
-                    {item.value && (
-                      <span className="text-sm text-gray-600 font-medium mt-0.5">
-                        {item.value}
+              <h1
+                id="about-jain-sangh-heading"
+                className="text-3xl sm:text-4xl lg:text-[40px] font-bold tracking-tight leading-[1.14]"
+                style={{
+                  color: primaryColor,
+                  fontFamily: APP_FONTS?.heading,
+                }}
+              >
+                {headerInfo?.title}
+              </h1>
+
+              <div
+                aria-hidden="true"
+                className="w-14 h-[2px] rounded-full pt-0.5"
+                style={{ backgroundColor: secondaryColor }}
+              />
+            </header>
+
+            {/* Weekly Schedule & Rituals Box */}
+            {headerInfo?.schedule?.length > 0 && (
+              <div className="rounded-2xl border border-[#E9D8BA]/90 bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] p-5 sm:p-6 shadow-[0_6px_22px_-8px_rgba(126,0,0,0.09)] space-y-3.5">
+                <h2
+                  className="text-base sm:text-lg font-bold flex items-center gap-2"
+                  style={{
+                    color: primaryColor,
+                    fontFamily: APP_FONTS?.heading,
+                  }}
+                >
+                  <Calendar
+                    className="w-4 h-4 text-[#B45309] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>Weekly Schedule & Rituals</span>
+                </h2>
+
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {headerInfo.schedule.map((item, idx) => (
+                    <li
+                      key={idx}
+                      className="rounded-xl bg-[#FAF6F0]/90 border border-[#E9D8BA]/85 hover:border-amber-400/80 p-3.5 transition-colors flex flex-col justify-center"
+                    >
+                      <span
+                        className="text-xs sm:text-sm font-extrabold"
+                        style={{ color: primaryColor }}
+                      >
+                        {item.label}
                       </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
+                      {item.value && (
+                        <span className="text-xs sm:text-[13px] text-stone-700 font-medium mt-0.5 leading-snug">
+                          {item.value}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* 2. Main About Section (Vows & Philosophy Grid) */}
-        <div className="space-y-10">
-          {/* Intro Card */}
-          {data.aboutSection.intro && (
-            <div className="p-6 sm:p-8 rounded-2xl bg-white border border-gray-100 shadow-md shadow-gray-200/50">
-              <p className="text-lg sm:text-xl font-medium leading-relaxed text-gray-700">
-                {data.aboutSection.intro}
+        {/* 2. OVERVIEW & CORE ETHICAL VOWS */}
+        <div className="space-y-6">
+          {aboutSection?.intro && (
+            <article className="rounded-2xl border border-[#E9D8BA]/90 bg-gradient-to-b from-[#FFFDF9] to-white p-5 sm:p-6 shadow-xs overflow-hidden relative">
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 left-0 w-1"
+                style={{ backgroundColor: primaryColor }}
+              />
+              <p className="text-sm sm:text-base md:text-[17px] text-stone-700 leading-relaxed font-medium pl-2">
+                {aboutSection.intro}
               </p>
-            </div>
+            </article>
           )}
 
-          {/* Vows Grid Cards */}
-          {data.aboutSection.vows?.length > 0 && (
-            <div className="space-y-4">
-              <h3 className="text-xl font-bold tracking-tight text-gray-900">
-                Core Ethical Vows
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-                {data.aboutSection.vows.map((vow, idx) => (
-                  <div
+          {/* Core Ethical Vows Grid */}
+          {aboutSection?.vows?.length > 0 && (
+            <div className="space-y-3.5">
+              <div className="flex items-center gap-2">
+                <BookOpen
+                  className="w-4 h-4 text-[#B45309]"
+                  aria-hidden="true"
+                />
+                <h2
+                  className="text-lg sm:text-xl font-bold"
+                  style={{
+                    color: primaryColor,
+                    fontFamily: APP_FONTS?.heading,
+                  }}
+                >
+                  Core Ethical Vows
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
+                {aboutSection.vows.map((vow, idx) => (
+                  <article
                     key={idx}
-                    className="p-5 rounded-xl bg-white border border-gray-100 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between"
+                    className="rounded-2xl border border-[#E9D8BA]/90 bg-gradient-to-b from-[#FFFDF9] to-white p-4 sm:p-5 shadow-2xs hover:border-amber-400/80 hover:shadow-md transition-all duration-200 flex flex-col"
                   >
-                    <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
                       <span
-                        className="text-xs font-bold px-2.5 py-1 rounded-md bg-amber-100/60 inline-block"
+                        className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-amber-300/80 tabular-nums"
                         style={{ color: primaryColor }}
                       >
-                        0{idx + 1}
+                        {String(idx + 1).padStart(2, "0")}
                       </span>
-                      <h4 className="text-lg font-bold text-gray-900">
-                        {vow.bold}
-                      </h4>
-                      <p className="text-sm text-gray-600 leading-relaxed">
-                        {vow.text}
-                      </p>
+                      <span
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 rotate-45"
+                        style={{ backgroundColor: secondaryColor }}
+                      />
                     </div>
-                  </div>
+
+                    <h3
+                      className="text-base font-bold mb-1.5"
+                      style={{
+                        color: primaryColor,
+                        fontFamily: APP_FONTS?.heading,
+                      }}
+                    >
+                      {vow.bold}
+                    </h3>
+
+                    <p className="text-xs sm:text-[13px] text-stone-600 leading-relaxed font-medium">
+                      {vow.text}
+                    </p>
+                  </article>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Philosophy Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <div className="lg:col-span-5 bg-gradient-to-br from-amber-900 to-amber-950 text-white rounded-2xl p-6 sm:p-8 shadow-xl flex flex-col justify-center space-y-4">
-              <h3 className="text-2xl font-bold font-serif text-amber-200">
-                Philosophical Pillars
-              </h3>
-              <p className="text-base sm:text-lg text-amber-100/90 leading-relaxed font-normal">
-                {data.aboutSection.philosophyIntro}
-              </p>
-            </div>
-
-            <div className="lg:col-span-7 bg-white rounded-2xl p-6 sm:p-8 border border-gray-100 shadow-md flex flex-col justify-center">
-              <ul className="space-y-3">
-                {data.aboutSection.philosophyPoints.map((point, idx) => (
-                  <li key={idx} className="flex items-start gap-3">
-                    <span
-                      className="mt-1.5 w-2 h-2 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: primaryColor }}
-                    />
-                    <span className="text-base sm:text-lg text-gray-700 font-medium">
-                      {point}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* Additional Paragraphs */}
-          {data.aboutSection.paragraphs?.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-              {data.aboutSection.paragraphs.map((para, idx) => (
-                <div
-                  key={idx}
-                  className="p-6 rounded-2xl bg-white/70 border border-amber-100/60 shadow-sm"
+          {/* Philosophical Pillars Split Panel */}
+          {(aboutSection?.philosophyIntro ||
+            aboutSection?.philosophyPoints?.length > 0) && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+              <div className="lg:col-span-5 bg-gradient-to-br from-amber-900 to-amber-950 text-white rounded-2xl p-6 sm:p-8 shadow-xl flex flex-col justify-center space-y-3.5 border border-amber-800/40">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-300/90">
+                  <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Foundational Wisdom</span>
+                </span>
+                <h2
+                  className="text-xl sm:text-2xl font-bold text-amber-200"
+                  style={{ fontFamily: APP_FONTS?.heading }}
                 >
-                  <p className="text-base sm:text-lg text-gray-700 leading-relaxed">
+                  Philosophical Pillars
+                </h2>
+                {aboutSection.philosophyIntro && (
+                  <p className="text-sm sm:text-base md:text-[17px] text-amber-100/90 leading-relaxed font-normal">
+                    {aboutSection.philosophyIntro}
+                  </p>
+                )}
+              </div>
+
+              <div className="lg:col-span-7 rounded-2xl border border-[#E9D8BA]/90 bg-gradient-to-b from-[#FFFDF9] to-white p-5 sm:p-7 shadow-xs flex flex-col justify-center">
+                <ul className="space-y-3">
+                  {aboutSection.philosophyPoints?.map((point, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-3 p-2.5 rounded-xl bg-[#FAF6F0]/80 border border-amber-900/10"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: primaryColor }}
+                      />
+                      <span className="text-xs sm:text-sm md:text-[15px] text-stone-800 font-medium leading-relaxed">
+                        {point}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* Additional Heritage Paragraphs */}
+          {aboutSection?.paragraphs?.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {aboutSection.paragraphs.map((para, idx) => (
+                <article
+                  key={idx}
+                  className="rounded-2xl border border-[#E9D8BA]/85 bg-[#FFFDF9]/95 p-5 sm:p-6 shadow-2xs"
+                >
+                  <p className="text-xs sm:text-sm md:text-[15px] text-stone-700 leading-relaxed font-medium">
                     {para}
                   </p>
-                </div>
+                </article>
               ))}
             </div>
           )}
         </div>
 
-        {/* 3. Community Section */}
-        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-gray-100 shadow-xl space-y-8">
-          <div className="space-y-3">
-            <h3
-              className="text-2xl sm:text-3xl font-bold font-serif"
-              style={{ color: primaryColor }}
-            >
-              {data.communitySection.title}
-            </h3>
-            <p className="text-base sm:text-lg text-gray-700 font-medium">
-              {data.communitySection.intro}
-            </p>
-            <p className="text-base sm:text-lg text-gray-600">
-              {data.communitySection.pathshalaIntro}
-            </p>
-          </div>
+        {/* 3. COMMUNITY & PATHSHALA SECTION */}
+        {communitySection && (
+          <article className="rounded-3xl border border-[#E9D8BA]/90 bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] shadow-[0_8px_28px_-10px_rgba(126,0,0,0.1)] overflow-hidden">
+            <span
+              aria-hidden="true"
+              className="h-1 w-full block"
+              style={{
+                background: `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 50%, ${primaryColor} 100%)`,
+              }}
+            />
 
-          {/* Activities Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            {data.communitySection.activities.map((activity, idx) => (
-              <div
-                key={idx}
-                className="p-4 sm:p-5 rounded-xl bg-amber-50/30 border border-amber-100 flex items-start gap-4 hover:border-amber-300 transition-all"
-              >
-                <span
-                  className="flex items-center justify-center w-8 h-8 rounded-lg font-bold text-sm text-white flex-shrink-0"
-                  style={{ backgroundColor: primaryColor }}
+            <div className="p-5 sm:p-7 lg:p-8 space-y-6">
+              <div className="space-y-2 max-w-4xl">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-800">
+                  <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Sangh Fellowship</span>
+                </span>
+                <h2
+                  className="text-xl sm:text-2xl lg:text-[26px] font-bold"
+                  style={{
+                    color: primaryColor,
+                    fontFamily: APP_FONTS?.heading,
+                  }}
                 >
-                  {idx + 1}
-                </span>
-                <span className="text-base text-gray-800 font-semibold self-center">
-                  {activity}
-                </span>
+                  {communitySection.title}
+                </h2>
+                {communitySection.intro && (
+                  <p className="text-xs sm:text-sm md:text-[15px] text-stone-700 font-medium leading-relaxed">
+                    {communitySection.intro}
+                  </p>
+                )}
+                {communitySection.pathshalaIntro && (
+                  <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                    {communitySection.pathshalaIntro}
+                  </p>
+                )}
               </div>
-            ))}
-          </div>
 
-          {/* Involvement CTA */}
-          {data.communitySection.involvement?.link && (
-            <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <span className="font-bold text-gray-900 text-base sm:text-lg">
-                {data.communitySection.involvement.label}
-              </span>
-              <a
-                href={data.communitySection.involvement.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-6 py-2.5 rounded-xl font-bold text-sm text-white transition-all shadow-md hover:shadow-lg active:scale-95"
-                style={{ backgroundColor: primaryColor }}
-              >
-                Get Involved &rarr;
-              </a>
+              {/* Activities Grid */}
+              {communitySection.activities?.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  {communitySection.activities.map((activity, idx) => (
+                    <div
+                      key={idx}
+                      className="p-4 rounded-xl bg-[#FAF6F0]/85 border border-[#E9D8BA] hover:border-amber-400/80 transition-colors flex items-center gap-3"
+                    >
+                      <span
+                        className="w-7 h-7 rounded-lg bg-[#FEF3C7] border border-amber-300/80 flex items-center justify-center text-xs font-extrabold shrink-0"
+                        style={{ color: primaryColor }}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span className="text-xs sm:text-sm text-stone-800 font-semibold leading-snug">
+                        {activity}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Involvement CTA */}
+              {communitySection.involvement?.link && (
+                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#FFF8EB] to-[#FEF3C7]/75 border border-amber-300/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <span className="font-bold text-stone-900 text-sm sm:text-base">
+                    {communitySection.involvement.label}
+                  </span>
+                  <a
+                    href={communitySection.involvement.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider text-white shadow-xs hover:opacity-95 transition-all shrink-0"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    <span>Get Involved</span>
+                    <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
+                  </a>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </article>
+        )}
 
-        {/* 4. Points of Contact Section */}
-        <div className="space-y-6 pt-4">
-          <h3
-            className="text-2xl font-bold font-serif"
-            style={{ color: primaryColor }}
-          >
-            {data.contactSection.title}
-          </h3>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {data.contactSection.contacts.map((contact, idx) => (
-              <div
-                key={idx}
-                className="p-5 rounded-xl bg-white border border-gray-100 shadow-sm flex items-center gap-3.5"
+        {/* 4. POINTS OF CONTACT SECTION */}
+        {contactSection?.contacts?.length > 0 && (
+          <div className="rounded-2xl border border-[#E9D8BA]/90 bg-[#FFFDF9] p-5 sm:p-7 shadow-xs space-y-4">
+            <div className="flex items-center gap-2">
+              <Phone className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+              <h2
+                className="text-lg sm:text-xl font-bold"
+                style={{
+                  color: primaryColor,
+                  fontFamily: APP_FONTS?.heading,
+                }}
               >
-                <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                <span className="text-base font-semibold text-gray-800">
-                  {contact}
-                </span>
-              </div>
-            ))}
+                {contactSection.title}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {contactSection.contacts.map((contact, idx) => (
+                <div
+                  key={idx}
+                  className="p-3.5 sm:p-4 rounded-xl bg-[#FAF6F0]/85 border border-amber-900/10 flex items-center gap-3"
+                >
+                  <span
+                    className="w-7 h-7 rounded-lg bg-[#FEF3C7] border border-amber-300/80 flex items-center justify-center shrink-0"
+                    style={{ color: primaryColor }}
+                  >
+                    <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold text-stone-800">
+                    {contact}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );
