@@ -1,7 +1,8 @@
 /**
  * @file src/pages/Services/GriefSupport.jsx
- * @description Premium, compassionate UI for the Grief Support page.
- * Uses a soft, comforting layout to present sensitive information respectfully.
+ * @description Compact, compassionate Heritage Maroon & Warm Saffron Gold UI for Grief Support.
+ * Preserves the temple pattern background with a warm ivory overlay and presents sensitive
+ * guidance with humble typography, refined spacing, and accessible contact actions.
  */
 
 import {
@@ -15,55 +16,87 @@ import {
 } from "lucide-react";
 import { useGetGriefSupport } from "../../hooks/queries/Seva/useGetGriefSupport";
 import { APP_COLORS } from "../../constants/appColors";
+import { APP_FONTS } from "../../constants/appTheme";
 
 export const GriefSupport = () => {
   const { data, isLoading, isError } = useGetGriefSupport();
   const primaryColor = APP_COLORS?.primary || "#900000";
+  const secondaryColor = APP_COLORS?.secondary || "#F59E0B";
 
-  // Helper for mapping icons to services
   const getServiceIcon = (id) => {
     switch (id) {
       case "counseling":
-        return <Users className="w-8 h-8" style={{ color: primaryColor }} />;
+        return (
+          <Users
+            className="w-5 h-5"
+            style={{ color: primaryColor }}
+            aria-hidden="true"
+          />
+        );
       case "spiritual":
-        return <Flame className="w-8 h-8" style={{ color: primaryColor }} />;
+        return (
+          <Flame
+            className="w-5 h-5"
+            style={{ color: primaryColor }}
+            aria-hidden="true"
+          />
+        );
       case "community":
         return (
-          <HeartHandshake className="w-8 h-8" style={{ color: primaryColor }} />
+          <HeartHandshake
+            className="w-5 h-5"
+            style={{ color: primaryColor }}
+            aria-hidden="true"
+          />
         );
       default:
-        return <Heart className="w-8 h-8" style={{ color: primaryColor }} />;
+        return (
+          <Heart
+            className="w-5 h-5"
+            style={{ color: primaryColor }}
+            aria-hidden="true"
+          />
+        );
     }
   };
 
-
-  // SKELETON LOADER
-
   if (isLoading) {
     return (
-      <section className="w-full py-16 bg-[#fcfbf9] min-h-screen">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12 animate-pulse">
-          <div className="h-10 bg-gray-200 rounded-lg w-3/4 max-w-lg mx-auto mb-12" />
-          <div className="h-40 bg-gray-200 rounded-3xl w-full" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <section
+        className="w-full min-h-screen py-10 px-4 sm:px-6 lg:px-8 bg-[#FBF7F0]"
+        aria-busy="true"
+        aria-label="Loading Grief Support"
+      >
+        <div className="max-w-5xl mx-auto space-y-6 animate-pulse">
+          <div className="flex flex-col items-center space-y-2.5">
+            <div className="h-3 bg-amber-200/80 rounded-full w-32" />
+            <div className="h-8 bg-amber-900/15 rounded-xl w-64" />
+          </div>
+          <div className="h-36 bg-[#FFFDF9] border border-amber-900/15 rounded-2xl w-full" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-64 bg-gray-200 rounded-2xl w-full" />
+              <div
+                key={i}
+                className="h-48 bg-[#FFFDF9] border border-amber-900/15 rounded-2xl w-full"
+              />
             ))}
           </div>
-          <div className="h-48 bg-gray-200 rounded-3xl w-full" />
+          <div className="h-44 bg-[#FFFDF9] border border-amber-900/15 rounded-2xl w-full" />
         </div>
       </section>
     );
   }
 
-
-  // ERROR / EMPTY STATE
-
   if (isError || !data) {
     return (
-      <section className="w-full py-24 flex justify-center items-center bg-[#fcfbf9] min-h-[60vh]">
-        <div className="p-8 rounded-2xl bg-orange-50/50 border border-orange-200/60 max-w-md text-center shadow-sm">
-          <p className="text-lg font-semibold text-gray-700">
+      <section className="w-full min-h-[60vh] py-16 px-4 flex justify-center items-center bg-[#FBF7F0]">
+        <div className="p-6 rounded-2xl bg-[#FFFDF9] border border-amber-900/15 max-w-md text-center shadow-xs space-y-2">
+          <Heart
+            className="w-6 h-6 mx-auto"
+            style={{ color: primaryColor }}
+            aria-hidden="true"
+          />
+          <p className="text-sm font-semibold text-stone-700">
             Information is currently unavailable. Please check back later.
           </p>
         </div>
@@ -72,145 +105,198 @@ export const GriefSupport = () => {
   }
 
   return (
-    <section className="w-full py-12 lg:py-16 bg-[url('/src/assets/pattern-bg.jpg')] bg-no-repeat bg-fill bg-top">
-      <div className="absolute top-0 inset-x-0 h-96 bg-gradient-to-b from-orange-50/40 to-transparent pointer-events-none" />
+    <section
+      className="relative w-full min-h-screen py-8 sm:py-11 px-4 sm:px-6 lg:px-8 pb-16 bg-[url('/src/assets/pattern-bg.jpg')] bg-no-repeat bg-cover bg-top text-stone-900 antialiased selection:bg-[#FEF3C7] selection:text-[#900000]"
+      style={{ fontFamily: APP_FONTS?.body }}
+      aria-labelledby="grief-support-heading"
+    >
+      {/* Gentle Warm-Ivory Veil preserving the background motif */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/90 via-[#FAF4E8]/88 to-[#F6EDE0]/92 pointer-events-none"
+      />
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-16">
-        {/* 1. Page Header */}
-        <div className="text-center space-y-4">
+      <div className="max-w-5xl mx-auto relative z-10 space-y-8">
+        {/* 1. Compact Heritage Header */}
+        <header className="text-center max-w-2xl mx-auto">
+          <span
+            className="inline-block text-[10px] font-extrabold uppercase tracking-[0.18em] mb-1.5"
+            style={{ color: "#855300" }}
+          >
+            Compassionate Care & Solace
+          </span>
+
           <h1
-            className="text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-wide font-serif"
-            style={{ color: primaryColor }}
+            id="grief-support-heading"
+            className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight"
+            style={{
+              color: primaryColor,
+              fontFamily: APP_FONTS?.heading,
+            }}
           >
             {data.headerInfo.title}
           </h1>
-        </div>
 
-        {/* 2. Welcome Section */}
-        <div
-          className="bg-white rounded-3xl p-8 sm:p-12 shadow-[0_8px_30px_rgba(0,0,0,0.04)] border text-center relative overflow-hidden"
-          style={{ borderColor: primaryColor }}
-        >
-          <div className="flex justify-center mb-6">
-            <div className="p-4 rounded-full bg-orange-50/50">
-              <Heart className="w-8 h-8" style={{ color: primaryColor }} />
-            </div>
-          </div>
-          <h2
-            className="text-2xl sm:text-3xl font-bold font-serif mb-6"
-            style={{ color: primaryColor }}
+          <div
+            className="inline-flex items-center justify-center gap-2 mt-3"
+            aria-hidden="true"
           >
-            {data.welcomeSection.title}
-          </h2>
-          <p className="text-lg md:text-xl text-gray-700 leading-relaxed font-medium max-w-3xl mx-auto">
-            {data.welcomeSection.content}
-          </p>
-        </div>
+            <span className="h-[1.5px] w-10 bg-gradient-to-r from-transparent to-amber-500 rounded-full" />
+            <span
+              className="w-1.5 h-1.5 rotate-45 border"
+              style={{
+                backgroundColor: secondaryColor,
+                borderColor: primaryColor,
+              }}
+            />
+            <span className="h-[1.5px] w-10 bg-gradient-to-l from-transparent to-amber-500 rounded-full" />
+          </div>
+        </header>
 
-        {/* 3. Services Grid */}
-        <div className="space-y-10">
-          <div className="text-center">
-            <h2
-              className="text-3xl md:text-4xl font-bold font-serif inline-block relative pb-4"
+        {/* 2. Humble Welcome Card */}
+        <article className="rounded-2xl border border-amber-900/15 bg-gradient-to-b from-[#FFFDF9] via-white to-[#FFFBF2] shadow-[0_6px_22px_-8px_rgba(126,0,0,0.12)] overflow-hidden">
+          <div
+            className="h-1 w-full"
+            style={{
+              background: `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 50%, ${primaryColor} 100%)`,
+            }}
+          />
+          <div className="p-6 sm:p-8 text-center max-w-3xl mx-auto space-y-3">
+            <div
+              className="w-10 h-10 rounded-xl bg-[#FEF3C7]/85 border border-amber-300/80 flex items-center justify-center mx-auto"
               style={{ color: primaryColor }}
             >
+              <Heart className="w-5 h-5" aria-hidden="true" />
+            </div>
+            <h2
+              className="text-xl sm:text-2xl font-bold"
+              style={{
+                color: primaryColor,
+                fontFamily: APP_FONTS?.heading,
+              }}
+            >
+              {data.welcomeSection.title}
+            </h2>
+            <p className="text-sm sm:text-[15px] text-stone-700 leading-relaxed font-medium">
+              {data.welcomeSection.content}
+            </p>
+          </div>
+        </article>
+
+        {/* 3. Support Pillars Grid */}
+        <div className="space-y-4">
+          <div className="text-center">
+            <h2
+              className="text-xl sm:text-2xl font-bold inline-block pb-2 border-b-2 border-amber-400/80"
+              style={{
+                color: primaryColor,
+                fontFamily: APP_FONTS?.heading,
+              }}
+            >
               {data.servicesSection.title}
-              <span
-                className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 rounded-full"
-                style={{ backgroundColor: primaryColor }}
-              />
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
             {data.servicesSection.services.map((service) => (
-              <div
+              <article
                 key={service.id}
-                className="bg-white p-8 rounded-3xl shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 border flex flex-col items-center text-center group"
-                style={{ borderColor: primaryColor }}
+                className="rounded-2xl border border-amber-900/15 bg-gradient-to-b from-[#FFFDF9] to-white p-5 sm:p-6 shadow-xs hover:border-amber-400/80 hover:shadow-md transition-all duration-200 flex flex-col items-center text-center"
               >
-                <div className="mb-6 p-4 rounded-2xl bg-gray-50 group-hover:bg-orange-50 transition-colors duration-300">
+                <div className="w-11 h-11 rounded-xl bg-[#FEF3C7]/80 border border-amber-300/75 flex items-center justify-center mb-3.5">
                   {getServiceIcon(service.id)}
                 </div>
-                <h3 className="font-bold font-serif text-xl text-gray-900 mb-4">
+                <h3
+                  className="font-bold text-base sm:text-lg mb-2"
+                  style={{
+                    color: primaryColor,
+                    fontFamily: APP_FONTS?.heading,
+                  }}
+                >
                   {service.title}
                 </h3>
-                <p className="text-gray-600 font-medium leading-relaxed flex-grow">
+                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-medium">
                   {service.content}
                 </p>
-              </div>
+              </article>
             ))}
           </div>
         </div>
 
-        {/* 4. Access Services & Contact Information */}
-        <div
-          className="rounded-3xl p-8 sm:p-12 shadow-lg border relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-10"
-          style={{
-            backgroundColor: `${primaryColor}08`,
-            borderColor: `${primaryColor}20`,
-          }}
-        >
-          <div className="md:w-1/2 space-y-4 text-center md:text-left">
+        {/* 4. Compact Access & Contact Card */}
+        <div className="rounded-2xl border border-amber-900/15 bg-gradient-to-br from-[#FFF8EB] via-[#FFFDF9] to-[#FEF3C7]/45 p-6 sm:p-8 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-5 space-y-2 text-center md:text-left">
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-800 block">
+              Reach Out Anytime
+            </span>
             <h3
-              className="text-2xl sm:text-3xl font-bold font-serif"
-              style={{ color: primaryColor }}
+              className="text-xl sm:text-2xl font-bold"
+              style={{
+                color: primaryColor,
+                fontFamily: APP_FONTS?.heading,
+              }}
             >
               {data.accessSection.title}
             </h3>
-            <p className="text-lg text-gray-700 font-medium leading-relaxed">
+            <p className="text-xs sm:text-sm text-stone-700 leading-relaxed font-medium">
               {data.accessSection.content}
             </p>
           </div>
 
-          <div className="md:w-1/2 w-full">
-            <div
-              className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border space-y-6"
-              style={{ borderColor: primaryColor }}
-            >
-              <div className="flex items-center gap-4 group">
-                <div className="p-3 rounded-full bg-gray-50 group-hover:scale-110 transition-transform">
-                  <Mail className="w-5 h-5" style={{ color: primaryColor }} />
-                </div>
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-0.5">
+          <div className="md:col-span-7">
+            <div className="rounded-xl border border-amber-900/15 bg-white p-4 sm:p-5 shadow-2xs space-y-3">
+              <a
+                href={`mailto:${data.accessSection.contactInfo.email}`}
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-[#FAF6F0]/80 hover:bg-[#FEF3C7]/60 border border-amber-900/10 transition-colors"
+              >
+                <span
+                  className="w-9 h-9 rounded-lg bg-[#FEF3C7] border border-amber-300/70 flex items-center justify-center shrink-0"
+                  style={{ color: primaryColor }}
+                >
+                  <Mail className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider block">
                     Email
-                  </p>
-                  <a
-                    href={`mailto:${data.accessSection.contactInfo.email}`}
-                    className="text-base sm:text-lg font-semibold text-gray-800 hover:text-blue-600 transition-colors break-all"
-                  >
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold text-stone-800 break-all">
                     {data.accessSection.contactInfo.email}
-                  </a>
+                  </span>
                 </div>
-              </div>
+              </a>
 
-              <div className="flex items-center gap-4 group">
-                <div className="p-3 rounded-full bg-gray-50 group-hover:scale-110 transition-transform">
-                  <Phone className="w-5 h-5" style={{ color: primaryColor }} />
-                </div>
+              <a
+                href={`tel:${data.accessSection.contactInfo.phone.replace(/[^0-9]/g, "")}`}
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-[#FAF6F0]/80 hover:bg-[#FEF3C7]/60 border border-amber-900/10 transition-colors"
+              >
+                <span
+                  className="w-9 h-9 rounded-lg bg-[#FEF3C7] border border-amber-300/70 flex items-center justify-center shrink-0"
+                  style={{ color: primaryColor }}
+                >
+                  <Phone className="w-4 h-4" aria-hidden="true" />
+                </span>
                 <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-0.5">
+                  <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider block">
                     Phone
-                  </p>
-                  <a
-                    href={`tel:${data.accessSection.contactInfo.phone.replace(/[^0-9]/g, "")}`}
-                    className="text-base sm:text-lg font-semibold text-gray-800 hover:text-blue-600 transition-colors"
-                  >
+                  </span>
+                  <span className="text-xs sm:text-sm font-bold text-stone-800 tabular-nums">
                     {data.accessSection.contactInfo.phone}
-                  </a>
+                  </span>
                 </div>
-              </div>
+              </a>
 
-              <div className="flex items-center gap-4 group">
-                <div className="p-3 rounded-full bg-gray-50 group-hover:scale-110 transition-transform">
-                  <MapPin className="w-5 h-5" style={{ color: primaryColor }} />
-                </div>
+              <div className="flex items-start gap-3 p-2.5 rounded-xl bg-[#FAF6F0]/80 border border-amber-900/10">
+                <span
+                  className="w-9 h-9 rounded-lg bg-[#FEF3C7] border border-amber-300/70 flex items-center justify-center shrink-0 mt-0.5"
+                  style={{ color: primaryColor }}
+                >
+                  <MapPin className="w-4 h-4" aria-hidden="true" />
+                </span>
                 <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-0.5">
+                  <span className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider block">
                     Address
-                  </p>
-                  <p className="text-base sm:text-lg font-semibold text-gray-800 leading-snug">
+                  </span>
+                  <p className="text-xs sm:text-sm font-bold text-stone-800 leading-snug">
                     {data.accessSection.contactInfo.address}
                   </p>
                 </div>
