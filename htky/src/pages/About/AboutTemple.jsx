@@ -1,154 +1,322 @@
-import { useState } from "react";
+/**
+ * @file src/pages/About/AboutTemple.jsx
+ * @description Alternating Horizontal Editorial Showcase UI for About Hindu Temple of Kentucky.
+ * Replaces narrow vertical columns with wide, full-bleed horizontal sanctum rows where
+ * framed square-arch portraits alternate left/right beside wide typography and a 2-column
+ * offering grid—eliminating tall scrolling, text truncation, and uneven card heights.
+ */
+
+import { Sparkles, AlertCircle } from "lucide-react";
 import { useGetAboutTemple } from "../../hooks/queries/About/useGetAboutTemple";
 import { APP_COLORS } from "../../constants/appColors";
+import { APP_FONTS } from "../../constants/appTheme";
 
 export const AboutTemple = () => {
-  const { data: templeData, isLoading, isError } = useGetAboutTemple();
+  const { data: templeData, isLoading, isError, refetch } = useGetAboutTemple();
 
-  // Local state to track which column's text is expanded
-  const [expandedItems, setExpandedItems] = useState({});
+  const primaryColor = APP_COLORS?.primary || "#900000";
+  const secondaryColor = APP_COLORS?.secondary || "#F59E0B";
 
-  const toggleExpand = (id) => {
-    setExpandedItems((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
-
+  // 1. Loading State: Horizontal Editorial Skeletons
   if (isLoading) {
     return (
-      <section className="w-full py-16 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-16">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse flex flex-col items-center">
-                <div className="w-48 h-48 md:w-64 md:h-64 bg-gray-200 rounded-full mb-8" />
-                <div className="h-6 bg-gray-200 w-1/2 mb-4 rounded" />
-                <div className="h-2 bg-gray-200 w-1/4 mb-8 rounded" />
-                <div className="w-full space-y-3">
-                  <div className="h-4 bg-gray-200 w-full rounded" />
-                  <div className="h-4 bg-gray-200 w-full rounded" />
-                  <div className="h-4 bg-gray-200 w-3/4 rounded" />
-                </div>
-              </div>
-            ))}
+      <section
+        className="relative w-full py-10 sm:py-12 px-4 sm:px-6 lg:px-8 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-top"
+        aria-busy="true"
+        aria-label="Loading temple details"
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/90 via-[#FAF4E8]/88 to-[#F6EDE0]/92 pointer-events-none"
+        />
+        <div className="w-full max-w-7xl mx-auto relative z-10 space-y-6 animate-pulse">
+          <div className="flex flex-col items-center mb-8 space-y-2.5">
+            <div className="h-3 w-36 bg-amber-200/80 rounded-full" />
+            <div className="h-8 w-80 bg-amber-900/15 rounded-xl" />
+            <div className="h-1.5 w-24 bg-amber-300/60 rounded-full" />
           </div>
+
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="rounded-3xl border border-amber-900/15 bg-[#FFFDF9] p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
+            >
+              <div className="lg:col-span-4 h-56 rounded-2xl bg-amber-100/75" />
+              <div className="lg:col-span-8 space-y-3">
+                <div className="h-5 w-28 rounded-full bg-amber-200/70" />
+                <div className="h-7 w-48 rounded bg-amber-900/15" />
+                <div className="h-4 w-full rounded bg-stone-200/80" />
+                <div className="h-4 w-11/12 rounded bg-stone-200/80" />
+                <div className="h-4 w-4/5 rounded bg-stone-200/80" />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
     );
   }
 
-  // Fallback / Empty State
-  if (isError || !templeData || templeData.length === 0) {
+  // 2. Error State
+  if (isError) {
     return (
-      <section className="w-full py-20 flex justify-center items-center bg-white">
-        <p className="text-lg font-semibold text-gray-500">
-          Temple details are currently unavailable.
-        </p>
+      <section
+        className="relative w-full min-h-[60vh] flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-top"
+        role="alert"
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/90 via-[#FAF4E8]/88 to-[#F6EDE0]/92 pointer-events-none"
+        />
+        <div className="max-w-lg mx-auto relative z-10 bg-white rounded-2xl border border-[#900000]/20 px-8 py-10 text-center shadow-sm">
+          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-[#FDF2F2] border border-[#900000]/20 flex items-center justify-center text-[#900000]">
+            <AlertCircle className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <h3
+            className="text-lg font-bold"
+            style={{ color: primaryColor, fontFamily: APP_FONTS?.heading }}
+          >
+            Unable to Load Temple Details
+          </h3>
+          <p className="mt-1.5 text-sm text-stone-600 leading-relaxed">
+            We couldn't retrieve the temple overview right now. Please try
+            again.
+          </p>
+          {typeof refetch === "function" && (
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="mt-4 inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-white text-xs font-bold uppercase tracking-wider transition-opacity hover:opacity-95 cursor-pointer"
+              style={{ backgroundColor: primaryColor }}
+            >
+              Try Again
+            </button>
+          )}
+        </div>
       </section>
     );
   }
 
-  // 3. Helper to render text with inline "view more"
-  const renderDescription = (text, id) => {
-    const isExpanded = expandedItems[id];
-    const MAX_LENGTH = 280; // Character limit before truncation
-    const needsTruncation = text.length > MAX_LENGTH;
+  // 3. Empty State
+  if (!templeData || templeData.length === 0) {
+    return (
+      <section className="relative w-full min-h-[60vh] flex items-center justify-center py-16 px-4 sm:px-6 lg:px-8 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-top">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/90 via-[#FAF4E8]/88 to-[#F6EDE0]/92 pointer-events-none"
+        />
+        <div className="max-w-lg mx-auto relative z-10 bg-white rounded-2xl border border-amber-900/15 px-8 py-10 text-center shadow-sm">
+          <div className="w-12 h-12 mx-auto mb-3 rounded-full bg-[#FEF3C7]/80 border border-amber-300/80 flex items-center justify-center text-[#900000]">
+            <Sparkles className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <h3
+            className="text-lg font-bold"
+            style={{ color: primaryColor, fontFamily: APP_FONTS?.heading }}
+          >
+            Temple Details Unavailable
+          </h3>
+          <p className="mt-1.5 text-sm text-stone-600 leading-relaxed">
+            About information for Hindu Temple of Kentucky is currently being
+            updated. Please check back shortly.
+          </p>
+        </div>
+      </section>
+    );
+  }
 
-    // Slice the text if it needs truncation and is NOT expanded
-    const displayText =
-      needsTruncation && !isExpanded ? text.slice(0, MAX_LENGTH) + "..." : text;
+  // Separates narrative paragraphs from "Label: Description" offering blocks
+  const renderEditorialContent = (text = "") => {
+    const rawParagraphs = text
+      .split("\n")
+      .map((p) => p.trim())
+      .filter(Boolean);
 
-    // Split by line breaks to render proper paragraphs
-    const paragraphs = displayText.split("\n").filter((p) => p.trim() !== "");
+    const narrativeBlocks = [];
+    const highlightItems = [];
+
+    rawParagraphs.forEach((paragraph) => {
+      const colonIdx = paragraph.indexOf(":");
+      const hasLeadLabel =
+        colonIdx > 0 &&
+        colonIdx <= 34 &&
+        !paragraph.slice(0, colonIdx).includes(".") &&
+        paragraph.slice(colonIdx + 1).trim().length > 0;
+
+      if (hasLeadLabel) {
+        highlightItems.push({
+          label: paragraph.slice(0, colonIdx).trim(),
+          body: paragraph.slice(colonIdx + 1).trim(),
+        });
+      } else {
+        narrativeBlocks.push(paragraph);
+      }
+    });
 
     return (
-      <div className="prose prose-sm lg:prose-base max-w-none text-gray-800 font-medium leading-relaxed text-justify md:text-justify">
-        {paragraphs.map((p, idx) => {
-          const isLast = idx === paragraphs.length - 1;
-          return (
-            <p key={idx} className="mb-4 last:mb-0">
-              {p}
-              {/* Only show the toggle button on the absolute last paragraph */}
-              {isLast && needsTruncation && (
-                <button
-                  onClick={() => toggleExpand(id)}
-                  className="inline-block font-bold text-blue-600 hover:text-blue-800 transition-colors ml-1 cursor-pointer"
-                >
-                  {isExpanded ? "view less" : "view more"}
-                </button>
-              )}
-            </p>
-          );
-        })}
+      <div className="space-y-4">
+        {narrativeBlocks.length > 0 && (
+          <div className="space-y-3 text-sm sm:text-[15.5px] leading-[1.75] text-stone-700">
+            {narrativeBlocks.map((paragraph, idx) => (
+              <p key={idx}>{paragraph}</p>
+            ))}
+          </div>
+        )}
+
+        {highlightItems.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            {highlightItems.map((item, idx) => (
+              <div
+                key={idx}
+                className="rounded-xl bg-[#FAF6F0]/90 border border-amber-900/12 p-3.5 sm:p-4 hover:border-amber-400/70 transition-colors"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span
+                    aria-hidden="true"
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: secondaryColor }}
+                  />
+                  <h3
+                    className="text-xs sm:text-sm font-bold tracking-wide"
+                    style={{ color: primaryColor }}
+                  >
+                    {item.label}
+                  </h3>
+                </div>
+                <p className="text-xs sm:text-[13.5px] leading-relaxed text-stone-600 pl-3.5">
+                  {item.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   };
 
   return (
-    <section className="w-full py-16 lg:py-16 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-fill bg-top min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-16">
-          <h2
-            className="text-xl md:text-4xl font-extrabold uppercase tracking-wide inline-block border-b-4 pb-2"
+    <section
+      aria-labelledby="about-htky-heading"
+      className="relative w-full py-9 sm:py-12 px-4 sm:px-6 lg:px-8 pb-16 bg-[url('/src/assets/pattern-bg.jpg')] bg-repeat bg-top text-stone-900 antialiased selection:bg-[#FEF3C7] selection:text-[#900000]"
+      style={{ fontFamily: APP_FONTS?.body }}
+    >
+      {/* Gentle Warm-Ivory Veil preserving the background motif */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-[#FBF7F0]/90 via-[#FAF4E8]/88 to-[#F6EDE0]/92 pointer-events-none"
+      />
+
+      <div className="w-full max-w-7xl mx-auto relative z-10 space-y-7 sm:space-y-9">
+        {/* Compact Heritage Header */}
+        <header className="text-center max-w-3xl mx-auto">
+          <span
+            className="inline-block text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.18em] mb-1.5"
+            style={{ color: "#855300" }}
+          >
+            Heritage & Devotion
+          </span>
+
+          <h1
+            id="about-htky-heading"
+            className="text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-[0.04em] uppercase leading-tight"
             style={{
-              color: APP_COLORS.primary,
-              borderColor: APP_COLORS.secondary,
+              color: primaryColor,
+              fontFamily: APP_FONTS?.heading,
             }}
           >
-            ABOUT HINDU TEMPLE OF KENTUCKY
-          </h2>
-        </div>
-        {/* Responsive 3-Column Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-16">
-          {templeData.map((item) => (
-            <div key={item.id} className="flex flex-col items-center">
-              {/* Circular Image Container */}
-              <div className="relative w-56 h-56 sm:w-64 sm:h-64 lg:w-72 lg:h-72 mb-8 group overflow-hidden rounded-full shadow-lg border-4 border-white outline outline-1 outline-gray-200">
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gray-100 flex items-center justify-center">
-                    <span className="text-gray-400 font-medium text-sm">
-                      No Image
-                    </span>
-                  </div>
-                )}
-              </div>
+            About Hindu Temple of Kentucky
+          </h1>
 
-              {/* Title & Divider*/}
-              <div className="flex flex-col items-center text-center mb-6 w-full">
-                <h2
-                  className="text-xl sm:text-2xl font-normal tracking-wide uppercase"
+          <div
+            className="mt-3 flex items-center justify-center gap-2.5"
+            aria-hidden="true"
+          >
+            <span className="h-[1.5px] w-12 sm:w-16 bg-gradient-to-r from-transparent to-[#F59E0B]" />
+            <span
+              className="h-2 w-2 rotate-45 ring-2 ring-[#FEF3C7]"
+              style={{ backgroundColor: secondaryColor }}
+            />
+            <span className="h-[1.5px] w-12 sm:w-16 bg-gradient-to-l from-transparent to-[#F59E0B]" />
+          </div>
+        </header>
+
+        {/* Alternating Horizontal Sanctum Showcase Rows */}
+        <div className="space-y-6">
+          {templeData.map((item, index) => {
+            const isReversed = index % 2 === 1;
+
+            return (
+              <article
+                key={item.id || index}
+                className="group rounded-3xl border border-amber-900/15 bg-gradient-to-br from-[#FFFDF9] via-white to-[#FFFBF2] shadow-[0_8px_28px_-10px_rgba(126,0,0,0.11)] hover:border-amber-400/75 transition-all duration-200 overflow-hidden"
+              >
+                {/* Top Heritage Maroon & Saffron Accent Spine */}
+                <span
+                  aria-hidden="true"
+                  className="h-1 w-full block"
                   style={{
-                    color: APP_COLORS.primary || "#800000",
-                    fontFamily: "Georgia, serif",
-                  }}
-                >
-                  {item.title}
-                </h2>
-                <img
-                  src="/src/assets/border2.png"
-                  alt="divider"
-                  className="mt-3 w-32 md:w-40 h-auto opacity-70 pointer-events-none"
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
+                    background: `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 50%, ${primaryColor} 100%)`,
                   }}
                 />
-              </div>
 
-              {/* Description Body with Expand Logic */}
-              <div className="w-full px-2 sm:px-4 lg:px-0 justify-center">
-                {renderDescription(item.description, item.id)}
-              </div>
-            </div>
-          ))}
+                <div className="p-5 sm:p-7 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                  {/* Framed Sanctum Portrait (Alternates Left / Right on Desktop) */}
+                  <div
+                    className={`lg:col-span-4 ${
+                      isReversed ? "lg:order-2" : "lg:order-1"
+                    }`}
+                  >
+                    <div className="relative rounded-2xl p-1.5 bg-gradient-to-br from-[#FEF3C7] via-[#F59E0B]/40 to-[#E9D8BA]/75 shadow-sm">
+                      <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#FFFBF2] ring-1 ring-white">
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-xs font-semibold text-stone-400">
+                            No Image
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Wide Editorial Copy & Offering Grid */}
+                  <div
+                    className={`lg:col-span-8 space-y-3.5 ${
+                      isReversed ? "lg:order-1" : "lg:order-2"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="inline-block text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-900 bg-[#FEF3C7] border border-amber-300/80 px-3 py-0.5 rounded-full">
+                        {String(index + 1).padStart(2, "0")} · Temple Pillar
+                      </span>
+                    </div>
+
+                    <div>
+                      <h2
+                        className="text-xl sm:text-2xl lg:text-[26px] font-bold uppercase tracking-wide"
+                        style={{
+                          color: primaryColor,
+                          fontFamily: APP_FONTS?.heading,
+                        }}
+                      >
+                        {item.title}
+                      </h2>
+                      <div
+                        aria-hidden="true"
+                        className="w-12 h-[2px] rounded-full mt-2"
+                        style={{ backgroundColor: secondaryColor }}
+                      />
+                    </div>
+
+                    {renderEditorialContent(item.description)}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
