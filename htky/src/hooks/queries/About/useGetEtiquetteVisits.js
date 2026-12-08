@@ -56,7 +56,7 @@ const adaptEtiquetteVisitData = (response) => {
         }
 
         return DEFAULT_ETIQUETTE_VISIT_DATA;
-     } catch (error) {
+    } catch (error) {
         console.error('[Adapter Error] Failed to map Temple Etiquette Data:', error);
         return DEFAULT_ETIQUETTE_VISIT_DATA;
     }
