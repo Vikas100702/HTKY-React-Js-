@@ -13,7 +13,7 @@ export const evaluateMembershipStatus = (devoteeProfile, authUser, cumulativeAmo
 
     let rawStatus = String(source.membershipStatus || legacy.membershipStatus || "").trim().toUpperCase();
     const paymentStatus = String(source.membershipPaymentStatus || legacy.membershipPaymentStatus || "").trim().toUpperCase();
-    const expiryDateStr = source.memberShipExpiryDate || legacy.memberShipExpiryDate || "";
+    const expiryDateStr = source.memberShipExpiryDate || "";
     const membershipName = source.membershipName || legacy.membershipName || "";
     const membershipId = source.membershipId || legacy.membershipId || "";
     const membershipType = source.membershipType || legacy.membershipType || "";
