@@ -1,8 +1,55 @@
+/**
+ * @file src/services/dashboardApi.js
+ * @description Isolated Network Service Layer for Devotee Dashboard & Cumulative Membership APIs.
+ * Enforces AbortSignal cancellation, consistent response envelope unwrapping, and exact
+ * `getCumulativeAmount` (`checkAndUpdate: true`) contract alignment.
+ */
+
 import { apiClient } from "../api/client";
 import { ENDPOINTS } from "../constants/apiConstants";
 import { ENV_CONFIG } from "@shared/config/envConfig";
 
 const DEFAULT_CUSTOMER_CODE = "4213";
+
+/**
+ * Unwraps nested backend response envelopes (`data`, `result`) consistently.
+ *
+ * @param {Object} rawResponse - Raw Axios/fetch response payload
+ * @returns {Object} Unwrapped payload root
+ */
+const unwrapApiEnvelope = (rawResponse) => {
+    const step1 =
+        rawResponse &&
+            typeof rawResponse === "object" &&
+            !Array.isArray(rawResponse) &&
+            rawResponse.data &&
+            typeof rawResponse.data === "object" &&
+            !Array.isArray(rawResponse.data)
+            ? rawResponse.data
+            : rawResponse ?? {};
+
+    return step1?.result &&
+        typeof step1.result === "object" &&
+        !Array.isArray(step1.result)
+        ? step1.result
+        : step1;
+};
+
+const resolveRecordCount = (root, records) => {
+    const rawCount = root?.Count ?? root?.count;
+    const parsedCount = Number(rawCount);
+    if (
+        rawCount !== undefined &&
+        rawCount !== null &&
+        String(rawCount).trim() !== "" &&
+        Number.isFinite(parsedCount)
+    ) {
+        return parsedCount === 0 && records.length > 0
+            ? records.length
+            : Math.max(0, Math.floor(parsedCount));
+    }
+    return records.length;
+};
 
 export const getCurrentMonthDateRange = (referenceDate = new Date()) => {
     const year = referenceDate.getFullYear();
@@ -16,11 +63,23 @@ export const getCurrentMonthDateRange = (referenceDate = new Date()) => {
     };
 };
 
+/**
+ * Fetches accumulated Lifetime Membership transaction total and triggers server-side
+ * membership evaluation (`checkAndUpdate: true`) when threshold ($25,000) is met.
+ *
+ * @param {Object} params
+ * @param {string} params.memberId - Devotee MongoDB `_id`
+ * @param {string} [params.customerCode="4213"] - Temple customer code
+ * @param {boolean} [params.checkAndUpdate=true] - Triggers server-side membership upgrade check
+ * @param {Object} [options]
+ * @param {AbortSignal} [options.signal] - Request cancellation signal
+ * @returns {Promise<{ totalAmount: number, devoteeData: Object|null }>}
+ */
 export const fetchCumulativeAmount = async (
     {
         memberId,
         customerCode = DEFAULT_CUSTOMER_CODE,
-        checkAndUpdate = false,
+        checkAndUpdate = true,
     },
     { signal } = {}
 ) => {
@@ -41,17 +100,17 @@ export const fetchCumulativeAmount = async (
         payload,
         {
             signal,
+            pre: false,
         }
     );
 
-    const root = rawResponse?.data ?? rawResponse ?? {};
-    const result = root?.result ?? root ?? {};
-    const dataArray = Array.isArray(result?.data) ? result.data : [];
-    const rawTotal = Number(dataArray[0]?.totalAmount ?? 0);
+    const root = unwrapApiEnvelope(rawResponse);
+    const dataArray = Array.isArray(root?.data) ? root.data : [];
+    const rawTotal = Number(dataArray[0]?.totalAmount ?? root?.totalAmount ?? 0);
 
     return {
         totalAmount: Number.isFinite(rawTotal) ? rawTotal : 0,
-        devoteeData: result?.devoteeData || null,
+        devoteeData: root?.devoteeData || null,
     };
 };
 
@@ -126,43 +185,7 @@ export const fetchServiceScheduleSummary = async (
         bookings: records,
         dateRange: { startDate: resolvedStart, endDate: resolvedEnd },
     };
-}
-
-const unwrapApiEnvelope = (rawResponse) => {
-    const step1 =
-        rawResponse &&
-            typeof rawResponse === "object" &&
-            !Array.isArray(rawResponse) &&
-            rawResponse.data &&
-            typeof rawResponse.data === "object" &&
-            !Array.isArray(rawResponse.data)
-            ? rawResponse.data
-            : rawResponse ?? {};
-
-    return step1?.result &&
-        typeof step1.result === "object" &&
-        !Array.isArray(step1.result)
-        ? step1.result
-        : step1;
 };
-
-const resolveRecordCount = (root, records) => {
-    const rawCount = root?.Count ?? root?.count;
-    const parsedCount = Number(rawCount);
-    if (
-        rawCount !== undefined &&
-        rawCount !== null &&
-        String(rawCount).trim() !== "" &&
-        Number.isFinite(parsedCount)
-    ) {
-        return parsedCount === 0 && records.length > 0
-            ? records.length
-            : Math.max(0, Math.floor(parsedCount));
-    }
-    return records.length;
-};
-
-
 
 const PUJA_CATEGORY_FILTER_MAP = Object.freeze({
     ALL: { $nin: ["SPONSORSHIP", "DONATIONS"] },
@@ -260,13 +283,14 @@ export const fetchRecurringDonations = async (
         clientId: ENV_CONFIG.CLIENT_ID,
     };
 
-    const endpoint =
-        ENDPOINTS.GET_RECURRING_DATA;
-
-    const rawResponse = await apiClient.post(endpoint, payload, {
-        signal,
-        pre: true,
-    });
+    const rawResponse = await apiClient.post(
+        ENDPOINTS.GET_RECURRING_DATA,
+        payload,
+        {
+            signal,
+            pre: true,
+        }
+    );
 
     const root = unwrapApiEnvelope(rawResponse);
     const records = Array.isArray(root?.data) ? root.data : [];
@@ -293,13 +317,14 @@ export const updateRecurringDonationStatus = async (
         status: String(status).trim().toUpperCase(),
     };
 
-    const endpoint =
-        ENDPOINTS.UPDATE_RECURRING_DATA;
-
-    const rawResponse = await apiClient.post(endpoint, payload, {
-        signal,
-        pre: true,
-    });
+    const rawResponse = await apiClient.post(
+        ENDPOINTS.UPDATE_RECURRING_DATA,
+        payload,
+        {
+            signal,
+            pre: true,
+        }
+    );
 
     const root = unwrapApiEnvelope(rawResponse);
     const statusCode = Number(root?.statusCode ?? rawResponse?.statusCode ?? 0);
@@ -342,13 +367,14 @@ export const sendYearlyTaxLetterPdf = async (
         year: String(year).trim(),
     };
 
-    const endpoint =
-        ENDPOINTS.SEND_YEARLY_TAX_LETTER_PDF;
-
-    const rawResponse = await apiClient.post(endpoint, payload, {
-        signal,
-        pre: true,
-    });
+    const rawResponse = await apiClient.post(
+        ENDPOINTS.SEND_YEARLY_TAX_LETTER_PDF,
+        payload,
+        {
+            signal,
+            pre: true,
+        }
+    );
 
     const root = unwrapApiEnvelope(rawResponse);
     const statusCode = Number(root?.statusCode ?? rawResponse?.statusCode ?? 0);
