@@ -1,10 +1,9 @@
 /**
  * @file src/pages/Checkout/Checkout.jsx
  * @description Enterprise-grade, crash-resilient Devotee Checkout Page.
- * Evaluates active membership eligibility (PHP `membershipStatusCheck` parity),
- * computes per-item & global membership discounts, displays transparent original vs.
- * discounted pricing, conditionally renders quantity steppers strictly for items
- * with `qtyCounterEnabled === true`, validates Sankalpam details, reserves temporary
+ * Triggers `getCumulativeAmount` with `checkAndUpdate: true` before computing
+ * active membership eligibility (`evaluateMembershipStatus`), computes per-item
+ * & global membership discounts, validates Sankalpam details, reserves temporary
  * slots, and mounts `HostedPaymentModal` for PCI-compliant gateway tokenization.
  *
  * Strict Tech Stack: Pure ES6+ JavaScript (NO TypeScript), Tailwind CSS, Zustand, TanStack Query.
@@ -54,7 +53,8 @@ export const Checkout = () => {
 
   // ================= GLOBAL AUTH & CART STORE =================
   const user = useAuthStore((state) => state.user);
-  const memberId = user?._id || user?.id || user?.memberId || "";
+  const authUserId = useAuthStore((state) => state.userId);
+  const memberId = authUserId || user?._id || user?.id || user?.memberId || "";
 
   const items = useCartStore((state) => state.items || []);
   const totalCount = useCartStore((state) => state.totalCount || 0);
@@ -87,7 +87,9 @@ export const Checkout = () => {
   } = useDevoteeProfile();
 
   // ================= MEMBERSHIP & CUMULATIVE SPENDING QUERIES =================
-  const { data: cumulativeData } = useGetCumulativeAmount(memberId);
+  const { data: cumulativeData } = useGetCumulativeAmount(memberId, {
+    checkAndUpdate: true,
+  });
   const {
     membershipDiscount: settingsDiscountValue,
     discountType: settingsDiscountType,
@@ -113,7 +115,9 @@ export const Checkout = () => {
   // ================= MEMBERSHIP ELIGIBILITY & DISCOUNT CALCULATION =================
   const membershipEvaluation = useMemo(() => {
     const cumulativeTotal = Number(cumulativeData?.totalAmount ?? 0);
-    return evaluateMembershipStatus(devoteeProfile, user, cumulativeTotal);
+    const resolvedProfile =
+      devoteeProfile || cumulativeData?.devoteeData || null;
+    return evaluateMembershipStatus(resolvedProfile, user, cumulativeTotal);
   }, [devoteeProfile, user, cumulativeData]);
 
   const discountSummary = useMemo(() => {
@@ -260,7 +264,7 @@ export const Checkout = () => {
 
       if (
         tempHoldResponse?.statusCode === 2 ||
-        tempHoldResponse?.statusCode === 2
+        tempHoldResponse?.statusCode === "2"
       ) {
         const expiredMsg =
           tempHoldResponse?.Message ||
@@ -709,12 +713,11 @@ export const Checkout = () => {
               {/* Devotee Info Badge */}
               <div className="flex items-center justify-between pb-4 border-b border-gray-100">
                 <div className="flex items-center gap-3">
-                
-                    <img
-                      src={membershipBadge}
-                      alt=""
-                      className="w-8 h-8 object-contain shrink-0"
-                    />{" "}
+                  <img
+                    src={membershipBadge}
+                    alt=""
+                    className="w-8 h-8 object-contain shrink-0"
+                  />{" "}
                   <div>
                     <p className="text-xs font-bold uppercase text-gray-900">
                       {devoteeProfile?.refDataName ||
