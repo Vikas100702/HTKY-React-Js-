@@ -1,11 +1,3 @@
-/**
- * @file htky/src/components/layout/Navbar.jsx
- * @description Sticky Floating Sacred Pill Navigation Bar for HTKY.
- * Uses `lg:` (1024px+) for horizontal desktop links and `< 1024px` (`lg:hidden`)
- * for the collapsible mobile/tablet drawer so tablet viewports never clip
- * `HOME` or the Cart pill.
- */
-
 import { useState } from "react";
 import { useNavigate, NavLink } from "react-router-dom";
 import { ShoppingCart, ChevronDown, ArrowUpRight, Menu, X } from "lucide-react";
