@@ -20,6 +20,37 @@ export default defineConfig(({ mode }) => {
         'firebase/auth': resolve(__dirname, 'node_modules/firebase/auth'),
       },
     },
+    build: {
+      chunkSizeWarningLimit: 500,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react-vendor',
+                test: /node_modules[\\/](react|react-dom|react-router|react-router-dom)[\\/]/,
+              },
+              {
+                name: 'firebase-vendor',
+                test: /node_modules[\\/](firebase|@firebase)[\\/]/,
+              },
+              {
+                name: 'query-vendor',
+                test: /node_modules[\\/]@tanstack[\\/]/,
+              },
+              {
+                name: 'icons-vendor',
+                test: /node_modules[\\/]lucide-react[\\/]/,
+              },
+              {
+                name: 'vendor',
+                test: /node_modules[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       strictPort: true,
