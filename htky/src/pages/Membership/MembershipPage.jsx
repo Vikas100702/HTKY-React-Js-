@@ -1,28 +1,49 @@
-/**
- * @file src/pages/Membership/MembershipPage.jsx
- * @description Temple Membership Plans Page.
- * Performs real-time gateway checks via global usePaymentGateway hook, fetches
- * membership plans, and triggers the standalone secure MembershipCheckoutModal.
- *
- * Strict Tech Stack: Pure ES6+ JavaScript (NO TypeScript), Tailwind CSS, TanStack Query.
- * Aligns strictly with Non-Negotiables #1, #2, #3, #4, and #5.
- */
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { Eye, X, AlertCircle, RefreshCw } from "lucide-react";
 import membershipImg from "../../assets/membership.png";
 import { useMembershipSettings } from "../../hooks/queries/Membership/useMembershipSettings";
 import { usePaymentGateway } from "../../hooks/queries/Common/usePaymentGateway";
+import { useGetDevoteeDetails } from "../../hooks/queries/Profile/useDevoteeProfile";
+import { useAuthStore } from "../../store/useAuthStore";
 import { MembershipCheckoutModal } from "../../components/Membership/MembershipCheckoutModal";
+
+const parseBenefitsJson = (rawBenefits) => {
+  if (!rawBenefits) return [];
+  try {
+    const parsed = Array.isArray(rawBenefits)
+      ? rawBenefits
+      : JSON.parse(String(rawBenefits));
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .slice()
+      .sort((a, b) => Number(a?.sequenceId || 0) - Number(b?.sequenceId || 0))
+      .map((item) => String(item?.benefit || "").trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+};
 
 export const MembershipPage = () => {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const userId = useAuthStore((state) => state.userId);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
-  // 1. Fetch Membership Plans from Settings API
+  // 1. Check Membership Status via existing `useGetDevoteeDetails`
+  const {
+    data: devoteeDetails,
+    isLoading: isDevoteeLoading,
+    isError: isDevoteeError,
+    refetch: refetchDevotee,
+  } = useGetDevoteeDetails(isAuthenticated ? userId : null);
+
+  // 2. Fetch Membership Plans from Settings API
   const { plans, isLoading, isError, refetch } = useMembershipSettings();
 
-  // 2. Consume Global Payment Gateway Settings & Status
+  // 3. Consume Global Payment Gateway Settings & Status
   const { isPaymentEnabled, downReason, isSettingsLoading } =
     usePaymentGateway();
 
@@ -31,7 +52,47 @@ export const MembershipPage = () => {
   const [selectedPlanForBenefits, setSelectedPlanForBenefits] = useState(null);
   const [pageError, setPageError] = useState("");
 
-  // Escape key handler for benefit modal
+  const activeMembership = useMemo(() => {
+    if (
+      !devoteeDetails ||
+      devoteeDetails.isMember !== true ||
+      (!devoteeDetails.membershipId &&
+        !devoteeDetails.membershipType &&
+        !devoteeDetails.membershipName)
+    ) {
+      return null;
+    }
+
+    const rawAmount = Number(devoteeDetails.membershipAmount);
+    const formattedAmount = Number.isFinite(rawAmount)
+      ? `$${rawAmount.toLocaleString("en-US")}`
+      : "$0";
+
+    return {
+      membershipName: String(
+        devoteeDetails.membershipName || "TEMPLE MEMBERSHIP",
+      ).trim(),
+      membershipType: String(devoteeDetails.membershipType || "").trim(),
+      membershipStatus: String(devoteeDetails.membershipStatus || "ACTIVE")
+        .trim()
+        .toUpperCase(),
+      membershipPaymentStatus: String(
+        devoteeDetails.membershipPaymentStatus || "COMPLETED",
+      )
+        .trim()
+        .toUpperCase(),
+      membershipStartDate: String(
+        devoteeDetails.membershipStartDate || "",
+      ).trim(),
+      memberShipExpiryDate: String(
+        devoteeDetails.memberShipExpiryDate || "",
+      ).trim(),
+      formattedAmount,
+      membershipDetail: String(devoteeDetails.membershipDetail || "").trim(),
+      benefits: parseBenefitsJson(devoteeDetails.membershipBenefit),
+    };
+  }, [devoteeDetails]);
+
   useEffect(() => {
     if (!selectedPlanForBenefits) return undefined;
 
@@ -46,7 +107,6 @@ export const MembershipPage = () => {
   }, [selectedPlanForBenefits]);
 
   const handleOpenEnrollModal = (plan) => {
-    // Check backend payment kill-switch (paymentGatewayoffon -> WEBSITE -> isenable)
     if (!isPaymentEnabled) {
       setPageError(
         downReason || "Payment service is currently down for maintenance.",
@@ -57,9 +117,15 @@ export const MembershipPage = () => {
     setSelectedPlan(plan);
   };
 
-  // Callback after successful MPI payment charge + `addMemberShip` registration
   const handlePaymentSuccess = (paymentResult) => {
     setSelectedPlan(null);
+
+    if (userId) {
+      queryClient.invalidateQueries({
+        queryKey: ["devoteeDetails", userId],
+      });
+    }
+
     const reconciledInvoice =
       paymentResult?.invoiceNo ||
       paymentResult?.referenceNumber ||
@@ -89,7 +155,7 @@ export const MembershipPage = () => {
     });
   };
 
-  if (isLoading || isSettingsLoading) {
+  if ((isAuthenticated && isDevoteeLoading) || isLoading || isSettingsLoading) {
     return (
       <main
         className="max-w-4xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-2 gap-8 animate-pulse"
@@ -106,7 +172,7 @@ export const MembershipPage = () => {
     );
   }
 
-  if (isError) {
+  if (isError || (isAuthenticated && isDevoteeError)) {
     return (
       <main
         className="max-w-xl mx-auto my-12 p-6 bg-white rounded-2xl border border-red-200 text-center space-y-4 shadow-sm"
@@ -121,7 +187,10 @@ export const MembershipPage = () => {
         </p>
         <button
           type="button"
-          onClick={() => refetch()}
+          onClick={() => {
+            if (isAuthenticated) refetchDevotee();
+            refetch();
+          }}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#900000] text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -131,13 +200,15 @@ export const MembershipPage = () => {
     );
   }
 
+  const isActiveMemberLifetime =
+    String(activeMembership?.membershipType || "").toUpperCase() === "LIFETIME";
+
   return (
     <main
       className="w-full min-h-[75vh] bg-[#faf8f5] py-10 px-4 sm:px-6 lg:px-8"
       role="main"
     >
       <div className="max-w-4xl mx-auto space-y-6">
-        {/* Global Down Notice if payment is disabled */}
         {!isPaymentEnabled && (
           <div
             className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center gap-2.5 shadow-xs"
@@ -161,7 +232,100 @@ export const MembershipPage = () => {
           </div>
         )}
 
-        {plans.length === 0 ? (
+        {activeMembership ? (
+          <div className="max-w-md mx-auto">
+            {(() => {
+              const accentBgClass = isActiveMemberLifetime
+                ? "bg-[#900000]"
+                : "bg-[#eab308]";
+              const priceTextClass = isActiveMemberLifetime
+                ? "text-[#900000]"
+                : "text-[#0284c7]";
+
+              return (
+                <article className="bg-white rounded-lg shadow-md border border-stone-200/80 overflow-hidden flex flex-col justify-between">
+                  <div>
+                    <div className="relative h-36 w-full overflow-hidden">
+                      <div
+                        className={`absolute inset-x-0 top-0 h-28 ${accentBgClass}`}
+                      />
+                      <div className="absolute inset-x-[-15%] top-16 h-28 bg-white rounded-t-[100%]" />
+                      <div className="relative z-10 flex justify-center pt-7">
+                        <img
+                          src={membershipImg}
+                          alt={activeMembership.membershipName}
+                          className="w-24 h-24 object-contain drop-shadow-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="px-6 pt-2 pb-6 text-center space-y-3">
+                      <h2 className="text-xl sm:text-2xl font-bold text-[#900000] tracking-tight">
+                        {activeMembership.membershipName}
+                      </h2>
+
+                      <p
+                        className={`text-2xl sm:text-3xl font-extrabold ${priceTextClass}`}
+                      >
+                        {activeMembership.formattedAmount}
+                      </p>
+
+                      <div className="pt-1 space-y-1.5 text-xs sm:text-sm text-stone-700">
+                        <p>
+                          <span className="font-semibold">
+                            Membership Type:
+                          </span>{" "}
+                          {activeMembership.membershipType || "N/A"}
+                        </p>
+                        <p>
+                          <span className="font-semibold">Status:</span>{" "}
+                          {activeMembership.membershipStatus || "ACTIVE"}
+                        </p>
+                        <p>
+                          <span className="font-semibold">Start Date:</span>{" "}
+                          {activeMembership.membershipStartDate || "N/A"}
+                        </p>
+                        <p>
+                          <span className="font-semibold">Expiry Date:</span>{" "}
+                          {isActiveMemberLifetime
+                            ? "Lifetime"
+                            : activeMembership.memberShipExpiryDate || "N/A"}
+                        </p>
+                        <p>
+                          <span className="font-semibold">Payment Status:</span>{" "}
+                          {activeMembership.membershipPaymentStatus ||
+                            "COMPLETED"}
+                        </p>
+
+                        {activeMembership.benefits.length > 0 && (
+                          <div className="pt-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedPlanForBenefits({
+                                  description:
+                                    activeMembership.membershipDetail ||
+                                    activeMembership.membershipName,
+                                  benefits: activeMembership.benefits,
+                                })
+                              }
+                              className="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-[#900000] underline underline-offset-4 hover:opacity-80 cursor-pointer"
+                            >
+                              <span>View Membership Benefits</span>
+                              <Eye className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className={`h-3 w-full ${accentBgClass}`} />
+                </article>
+              );
+            })()}
+          </div>
+        ) : plans.length === 0 ? (
           <div className="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-600 shadow-xs">
             No active membership plans are configured at this time.
           </div>
@@ -259,7 +423,6 @@ export const MembershipPage = () => {
         )}
       </div>
 
-      {/* ================= STANDALONE MEMBERSHIP CHECKOUT MODAL ================= */}
       <MembershipCheckoutModal
         isOpen={Boolean(selectedPlan)}
         onClose={() => setSelectedPlan(null)}
@@ -267,7 +430,6 @@ export const MembershipPage = () => {
         onSuccess={handlePaymentSuccess}
       />
 
-      {/* ================= VIEW MEMBERSHIP BENEFITS MODAL ================= */}
       {selectedPlanForBenefits && (
         <div
           role="dialog"
@@ -309,6 +471,6 @@ export const MembershipPage = () => {
       )}
     </main>
   );
-};;
+};
 
 export default MembershipPage;
