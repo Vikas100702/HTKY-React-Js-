@@ -4,40 +4,20 @@ import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
+import { fetchDevoteeProfile } from './profileApi';
 
-// Fetch Devotee Details by memberId
+// Fetch Devotee Details by memberId (uses profileApi.fetchDevoteeProfile with real device IP)
 export const useGetDevoteeDetails = (memberId, options = {}) => {
-    const deviceIp = options?.ipAddress || '127.0.0.1';
+    const customIp = options?.ipAddress;
 
     return useQuery({
         queryKey: ['devoteeDetails', memberId],
         queryFn: async ({ signal }) => {
             if (!memberId) return null;
-
-            const payload = {
-                dataJson: {
-                    memberId: memberId,
-                    ipAddress: deviceIp,
-                },
-                ...buildComponentConfigPayload({
-                    moduleName: 'Contacts',
-                    aspectType: 'getDevoteeDetails',
-                }),
-            };
-
-            const response = await apiClient.post(
-                ENDPOINTS.GET_DEVOTEE_DETAILS_WEB,
-                payload,
-                { signal, pre: false }
-            );
-
-            const rawList = Array.isArray(response?.data?.data)
-                ? response.data.data
-                : Array.isArray(response?.data)
-                    ? response.data
-                    : [];
-
-            return rawList[0] || null;
+            return await fetchDevoteeProfile(memberId, {
+                signal,
+                ipAddress: customIp,
+            });
         },
         enabled: Boolean(memberId),
         staleTime: 1000 * 60 * 10,
@@ -327,5 +307,3 @@ export const useDevoteeProfile = () => {
         setFormData,
     };
 };
-
-
