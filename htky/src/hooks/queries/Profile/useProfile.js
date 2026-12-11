@@ -1,31 +1,59 @@
 /**
  * @file src/hooks/queries/Profile/useProfile.js
- * @description Centralized TanStack Query hooks for Devotee Profile viewing,
- * editing, and dynamic Master Data dropdowns (States, dependent Cities, Gotras, Nakshatras, Rashis).
+ * @description Centralized TanStack Query hooks, form validation, and sanitization
+ * controller for Devotee Profile viewing, editing, email/mobile contact updates,
+ * and dynamic Master Data dropdowns.
  *
  * Strict Tech Stack: Modern React JS (Pure ES6+ JavaScript, NO TypeScript).
  * Aligns strictly with Non-Negotiables #2, #3, #4, and #5.
  */
 
+import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
 import { useAuthStore } from '../../../store/useAuthStore';
-import { fetchDevoteeProfile, updateDevoteeProfile } from './profileApi';
+import {
+    fetchDevoteeProfile,
+    updateDevoteeProfile,
+    changeDevoteeEmail,
+    changeDevoteeMobileNumber,
+} from './profileApi';
 import {
     useGetGotras,
     useGetNakshatras,
     useGetRashis,
 } from './useDevoteeProfile';
 import { useGetCompanyDetails } from '../Auth/useRegisterQueries';
+import { encodeBase64 } from '../../../utils/base64';
 
 /**
- * Normalizes FilterAPI master data items into sorted `{ label, value }` dropdown options.
+ * Sanitizes a Zip Code input to digits only, capped at 5 characters.
  *
- * @param {Object} response - Raw Axios/apiClient response
- * @returns {Array<{ label: string, value: string }>}
+ * @param {string} rawZip
+ * @returns {string}
  */
+export const sanitizeZipDigits = (rawZip) =>
+    String(rawZip || '').replace(/\D/g, '').slice(0, 5);
+
+/**
+ * Validates a 5-digit numeric Zip Code.
+ *
+ * @param {string} zipValue
+ * @returns {string} Error message or empty string when valid
+ */
+export const validateZipCode = (zipValue) => {
+    const cleaned = String(zipValue || '').trim();
+    if (!cleaned) {
+        return 'Zip Code is required.';
+    }
+    if (!/^\d{5}$/.test(cleaned)) {
+        return 'Zip Code must be exactly 5 digits.';
+    }
+    return '';
+};
+
 const normalizeMasterOptions = (response) => {
     const list = Array.isArray(response?.data?.data)
         ? response.data.data
@@ -53,12 +81,6 @@ const normalizeMasterOptions = (response) => {
         .map((name) => ({ label: name, value: name }));
 };
 
-/**
- * Query hook: Fetches all US States from Master Data Management (`stateTypes`).
- * Automatically passes TanStack Query's AbortSignal for cancellation safety.
- *
- * @returns {import('@tanstack/react-query').UseQueryResult}
- */
 export const useGetStates = () => {
     return useQuery({
         queryKey: ['masterData', 'states'],
@@ -85,13 +107,6 @@ export const useGetStates = () => {
     });
 };
 
-/**
- * Query hook: Fetches dependent Cities for a given State (`cityTypes` filtered by `refDataCode`).
- * Automatically aborts stale requests when `selectedState` changes rapidly.
- *
- * @param {string} selectedState - Uppercase state name (e.g., "VIRGINIA")
- * @returns {import('@tanstack/react-query').UseQueryResult}
- */
 export const useGetCitiesByState = (selectedState) => {
     const normalizedState = selectedState
         ? String(selectedState).trim().toUpperCase()
@@ -126,14 +141,6 @@ export const useGetCitiesByState = (selectedState) => {
     });
 };
 
-/**
- * Query hook: Retrieves devotee profile details by memberId.
- *
- * @param {string} memberId - MongoDB record ID
- * @param {Object} [options]
- * @param {string} [options.ipAddress] - Optional IP override
- * @returns {import('@tanstack/react-query').UseQueryResult}
- */
 export const useGetProfile = (memberId, options = {}) => {
     return useQuery({
         queryKey: ['devoteeDetails', memberId],
@@ -150,11 +157,6 @@ export const useGetProfile = (memberId, options = {}) => {
     });
 };
 
-/**
- * Mutation hook: Persists updated profile changes to the MongoDB backend.
- *
- * @returns {import('@tanstack/react-query').UseMutationResult}
- */
 export const useUpdateProfile = () => {
     const queryClient = useQueryClient();
     const user = useAuthStore((state) => state.user);
@@ -195,16 +197,74 @@ export const useUpdateProfile = () => {
     });
 };
 
-/**
- * Composite Profile Controller Hook.
- * Accepts `selectedState` so dependent cities fetch and cache dynamically.
- *
- * @param {string} [selectedState] - Currently selected state in the profile form
- * @returns {Object} Consolidated controller methods, state, and master collections
- */
+export const useChangeDevoteeEmail = () => {
+    const queryClient = useQueryClient();
+    const user = useAuthStore((state) => state.user);
+    const setUser = useAuthStore((state) => state.setUser);
+
+    return useMutation({
+        mutationFn: async ({ memberId, userName, email, signal }) => {
+            return await changeDevoteeEmail({
+                memberId,
+                userName,
+                email,
+                signal,
+            });
+        },
+        onSuccess: (_, variables) => {
+            if (user && typeof setUser === 'function') {
+                setUser({
+                    ...user,
+                    email: encodeBase64(variables.email),
+                });
+            }
+            if (variables?.memberId) {
+                queryClient.invalidateQueries({
+                    queryKey: ['devoteeDetails', variables.memberId],
+                });
+            }
+            queryClient.invalidateQueries({ queryKey: ['devoteeDetails'] });
+        },
+    });
+};
+
+export const useChangeDevoteeMobileNumber = () => {
+    const queryClient = useQueryClient();
+    const user = useAuthStore((state) => state.user);
+    const setUser = useAuthStore((state) => state.setUser);
+
+    return useMutation({
+        mutationFn: async ({ memberId, userName, mobile, signal }) => {
+            return await changeDevoteeMobileNumber({
+                memberId,
+                userName,
+                mobile,
+                signal,
+            });
+        },
+        onSuccess: (_, variables) => {
+            const cleanDigits = String(variables.mobile || '').replace(/\D/g, '').trim();
+            if (user && typeof setUser === 'function') {
+                setUser({
+                    ...user,
+                    phone: encodeBase64(cleanDigits),
+                });
+            }
+            if (variables?.memberId) {
+                queryClient.invalidateQueries({
+                    queryKey: ['devoteeDetails', variables.memberId],
+                });
+            }
+            queryClient.invalidateQueries({ queryKey: ['devoteeDetails'] });
+        },
+    });
+};
+
 export const useProfile = (selectedState) => {
     const user = useAuthStore((state) => state.user);
     const memberId = user?._id || user?.id || user?.memberId || '';
+
+    const [zipError, setZipError] = useState('');
 
     const {
         data: profileData,
@@ -228,14 +288,86 @@ export const useProfile = (selectedState) => {
         useGetCitiesByState(activeState);
 
     const updateProfileMutation = useUpdateProfile();
+    const changeEmailMutation = useChangeDevoteeEmail();
+    const changeMobileMutation = useChangeDevoteeMobileNumber();
     const companyLookupMutation = useGetCompanyDetails();
 
-    const handleSaveProfile = async (updatedForm) => {
-        const targetId = profileData?._id || memberId;
+    const resolvedMemberId = profileData?._id || memberId;
+    const resolvedUserName =
+        profileData?.refDataName ||
+        `${profileData?.firstName || user?.firstName || ''} ${profileData?.lastName || user?.lastName || ''}`.trim() ||
+        'WEBSITE_USER';
+
+    const handleZipInput = useCallback(
+        (rawValue) => {
+            const sanitized = sanitizeZipDigits(rawValue);
+            if (zipError) {
+                setZipError(validateZipCode(sanitized));
+            }
+            return sanitized;
+        },
+        [zipError]
+    );
+
+    const clearZipError = useCallback(() => {
+        setZipError('');
+    }, []);
+
+    const handleSaveProfile = async (
+        updatedForm,
+        { isEditingEmail = false, isEditingMobile = false } = {}
+    ) => {
+        if (isEditingEmail) {
+            throw new Error(
+                "Please click 'Update Email' or 'Cancel' on your email edit before saving the profile."
+            );
+        }
+        if (isEditingMobile) {
+            throw new Error(
+                "Please click 'Update Phone' or 'Cancel' on your phone edit before saving the profile."
+            );
+        }
+        if (!String(updatedForm?.firstName || '').trim()) {
+            throw new Error('First Name is required.');
+        }
+        if (!String(updatedForm?.lastName || '').trim()) {
+            throw new Error('Last Name is required.');
+        }
+
+        const sanitizedZip = sanitizeZipDigits(updatedForm?.zipCode);
+        const zipValidationMsg = validateZipCode(sanitizedZip);
+        if (zipValidationMsg) {
+            setZipError(zipValidationMsg);
+            throw new Error(zipValidationMsg);
+        }
+
+        setZipError('');
+
         return await updateProfileMutation.mutateAsync({
-            devoteeId: targetId,
-            profileData: updatedForm,
+            devoteeId: resolvedMemberId,
+            profileData: {
+                ...updatedForm,
+                zipCode: sanitizedZip,
+            },
             existingProfile: profileData || user || {},
+        });
+    };
+
+    const handleChangeEmail = async (newEmail, { signal } = {}) => {
+        return await changeEmailMutation.mutateAsync({
+            memberId: resolvedMemberId,
+            userName: resolvedUserName,
+            email: newEmail,
+            signal,
+        });
+    };
+
+    const handleChangeMobileNumber = async (newMobile, { signal } = {}) => {
+        return await changeMobileMutation.mutateAsync({
+            memberId: resolvedMemberId,
+            userName: resolvedUserName,
+            mobile: newMobile,
+            signal,
         });
     };
 
@@ -247,13 +379,16 @@ export const useProfile = (selectedState) => {
     };
 
     return {
-        memberId,
+        memberId: resolvedMemberId,
         profileData: profileData || user,
         gotras,
         nakshatras,
         rashis,
         states,
         cities,
+        zipError,
+        handleZipInput,
+        clearZipError,
         isCitiesLoading: isCitiesFetching,
         isCheckingCompany: companyLookupMutation.isPending,
         checkCompanyDetails: handleCheckCompanyDetails,
@@ -264,9 +399,13 @@ export const useProfile = (selectedState) => {
             isRashisLoading ||
             isStatesLoading,
         isSaving: updateProfileMutation.isPending,
+        isUpdatingEmail: changeEmailMutation.isPending,
+        isUpdatingMobile: changeMobileMutation.isPending,
         isError: isProfileError,
         errorMessage: profileError?.message || '',
         saveProfile: handleSaveProfile,
+        changeEmail: handleChangeEmail,
+        changeMobileNumber: handleChangeMobileNumber,
         refetchProfile,
     };
 };
