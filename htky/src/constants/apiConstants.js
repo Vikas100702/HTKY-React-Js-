@@ -53,6 +53,8 @@ export const ENDPOINTS = Object.freeze({
     POST_PROFILE_API: 'api/appgen/postProfileAPI',
     CHECKOUT_SANKALPAM_FORM: '/api/appgen/postAPI',
     UPDATE_PROFILE_GLOBAL: 'UpdateProfileGlobal/UpdateProfile',
+    CHANGE_EMAIL: '/api/auth/changeEmail',
+    CHANGE_MOBILE_NUMBER: '/api/auth/changeMobileNumber',
     CHECK_SAREE_AVAILABILITY: 'Events/checkSareeAvailbility',
     GET_EVENT_CART_DETAIL: 'api/bookingService/getEventCartDetail',
     ADD_SERVICE_CART_TEMP: 'api/bookingService/addServiceCartTemp',
