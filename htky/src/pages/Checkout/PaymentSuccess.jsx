@@ -685,7 +685,10 @@ export const PaymentSuccess = () => {
   const user = useAuthStore((state) => state.user);
 
   // Extract navigation payload safely
-  const transactionState = location.state || {};
+  const transactionState = useMemo(
+    () => location.state || {},
+    [location.state],
+  );
   const {
     invoiceNo = "",
     transactionId = "",
