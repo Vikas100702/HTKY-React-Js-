@@ -1,39 +1,21 @@
 /**
  * @file src/hooks/queries/Profile/profileApi.js
- * @description Service layer for Devotee Profile fetch & update operations.
+ * @description Service layer for Devotee Profile fetch, update, and contact mutations.
  * Mirrors the complete PHP `UpdateProfile()` payload contract for `postProfileAPI`,
  * covering all Individual, Spouse, Company, Preferences, Tax/Household/Cumulative
- * indicators, and full 18-field Family Member schemas.
+ * indicators, full 18-field Family Member schemas, and `/api/auth/changeEmail` +
+ * `/api/auth/changeMobileNumber` endpoints.
  *
  * Strict Tech Stack: Modern React JS (Pure ES6+ JavaScript, NO TypeScript).
  * Aligns strictly with Non-Negotiables #3, #4, and #5.
  */
 
 import { apiClient } from '../../../api/client';
+import { ENV_CONFIG } from '@shared/config/envConfig';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
 import { getDeviceIpAddress } from '../../../utils/deviceInfo';
-
-/**
- * Strips formatting characters from phone numbers and encodes non-empty strings to Base64.
- *
- * @param {string} value
- * @param {boolean} [isPhone=false]
- * @returns {string}
- */
-const toBase64Safe = (value, isPhone = false) => {
-    if (!value || typeof value !== 'string') return '';
-    const cleaned = isPhone
-        ? value.replace(/[\s()-]/g, '').trim()
-        : value.trim();
-    if (!cleaned) return '';
-
-    try {
-        return window.btoa(unescape(encodeURIComponent(cleaned)));
-    } catch {
-        return cleaned;
-    }
-};
+import { decodeBase64, encodeBase64 } from '../../../utils/base64';
 
 /**
  * Normalizes a string to uppercase safely.
@@ -54,6 +36,86 @@ const toYesNo = (value) =>
     value === 'YES' || value === 'on' || value === true ? 'YES' : 'NO';
 
 /**
+ * Decodes a Base64-encoded contact string via `decodeBase64` and masks the middle
+ * safely without overlapping characters on short emails or phone numbers.
+ *
+ * @param {string} encodedValue
+ * @param {'email' | 'phone'} [type='email']
+ * @returns {string}
+ */
+const formatDecodedEdgePreview = (encodedValue, type = 'email') => {
+    const decoded = String(decodeBase64(encodedValue) || '').trim();
+    if (!decoded) return '';
+
+    if (type === 'phone') {
+        if (decoded.length <= 4) {
+            return `${decoded.slice(0, 1)}*******${decoded.slice(-1)}`;
+        }
+        return `${decoded.slice(0, 1)}*******${decoded.slice(-2)}`;
+    }
+
+    const atIndex = decoded.indexOf('@');
+    if (atIndex > 0) {
+        const localPart = decoded.slice(0, atIndex);
+        const domainPart = decoded.slice(atIndex); // e.g., "@gmail.com"
+
+        if (localPart.length <= 3) {
+            return `${localPart.slice(0, 1)}********${domainPart}`;
+        }
+        return `${localPart.slice(0, 3)}********${localPart.slice(-1)}${domainPart}`;
+    }
+
+    if (decoded.length <= 6) {
+        return `${decoded.slice(0, 1)}*******${decoded.slice(-1)}`;
+    }
+    return `${decoded.slice(0, 3)}********${decoded.slice(-4)}`;
+};
+
+/**
+ * Normalizes the `{ user: { statusCode, message, data } }` response envelope
+ * returned by `/api/auth/changeEmail` and `/api/auth/changeMobileNumber`.
+ *
+ * @param {Object} rawPayload
+ * @param {string} fallbackMessage
+ * @returns {{ statusCode: number, message: string, data: Object|null }}
+ */
+const parseAuthContactEnvelope = (rawPayload, fallbackMessage) => {
+    const body = rawPayload?.response?.data || rawPayload?.data || rawPayload || {};
+    const userEnvelope = body?.user || body || {};
+
+    const statusCode = Number(
+        userEnvelope?.statusCode ?? body?.statusCode ?? 0
+    );
+    const message = String(
+        userEnvelope?.message ||
+        body?.message ||
+        rawPayload?.errorMessage ||
+        rawPayload?.message ||
+        fallbackMessage
+    ).trim();
+
+    const rawConflict = userEnvelope?.data || body?.data || null;
+    const normalizedConflict =
+        rawConflict && typeof rawConflict === 'object'
+            ? {
+                ...rawConflict,
+                resolvedName: String(
+                    rawConflict.refDataName ||
+                    `${rawConflict.firstName || ''} ${rawConflict.lastName || ''}`
+                ).trim(),
+                resolvedEmail: formatDecodedEdgePreview(rawConflict.email, 'email'),
+                resolvedPhone: formatDecodedEdgePreview(rawConflict.phone, 'phone'),
+            }
+            : null;
+
+    return {
+        statusCode,
+        message,
+        data: normalizedConflict,
+    };
+};
+
+/**
  * Builds a complete 18-field `memberDetail` entry matching the backend schema.
  *
  * @param {Object} member
@@ -70,8 +132,8 @@ const buildMemberPayload = (member) => ({
     householdInd: toYesNo(member?.householdInd),
     householdIndNoReason: member?.householdIndNoReason || '',
     householdIndOtherReason: member?.householdIndOtherReason || '',
-    member_email: toBase64Safe(member?.member_email || member?.memberEmail),
-    member_phone: toBase64Safe(member?.member_phone || member?.memberPhone, true),
+    member_email: encodeBase64(member?.member_email || member?.memberEmail),
+    member_phone: encodeBase64(member?.member_phone || member?.memberPhone, true),
     isCumulativeInd: toYesNo(member?.isCumulativeInd),
     isCumulativeIndReason: member?.isCumulativeIndReason || '',
     isCumulativeIndOtherReason: member?.isCumulativeIndOtherReason || '',
@@ -88,16 +150,15 @@ const buildMemberPayload = (member) => ({
  * @returns {{ addCompany: 'YES'|'NO', companyDetail: Array<Object> }}
  */
 const buildCompanyDetailPayload = (profileData, existingProfile = {}) => {
-    // If explicit companyDetail array is passed with valid rows, normalize each row
     if (Array.isArray(profileData?.companyDetail) && profileData.companyDetail.length > 0) {
         const validRows = profileData.companyDetail
             .filter((c) => c?.companyFirstName || c?.companyName)
             .map((c) => ({
                 companyFirstName: (c.companyFirstName || c.companyName || '').trim(),
                 companyLastName: (c.companyLastName || '').trim(),
-                companyEmail: toBase64Safe(c.companyEmail),
+                companyEmail: encodeBase64(c.companyEmail),
                 companyCountryCode: c.companyCountryCode || '+1',
-                companyPhone: toBase64Safe(c.companyPhone, true),
+                companyPhone: encodeBase64(c.companyPhone, true),
                 companyId: c.companyId || '',
                 status: c.status || 'ACTIVE',
                 isCumulativeInd: toYesNo(c.isCumulativeInd),
@@ -117,7 +178,6 @@ const buildCompanyDetailPayload = (profileData, existingProfile = {}) => {
         }
     }
 
-    // Fallback: synthesize companyDetail entry from top-level company fields if populated
     const hasCompany = Boolean(
         profileData?.companyName?.trim() &&
         profileData?.companyEmail?.trim() &&
@@ -144,9 +204,9 @@ const buildCompanyDetailPayload = (profileData, existingProfile = {}) => {
             {
                 companyFirstName: profileData.companyName.trim(),
                 companyLastName: prevCompany.companyLastName || '',
-                companyEmail: toBase64Safe(profileData.companyEmail),
+                companyEmail: encodeBase64(profileData.companyEmail),
                 companyCountryCode: prevCompany.companyCountryCode || '+1',
-                companyPhone: toBase64Safe(profileData.companyPhone, true),
+                companyPhone: encodeBase64(profileData.companyPhone, true),
                 companyId: prevCompany.companyId || '',
                 status: profileData.companyStatus || 'ACTIVE',
                 isCumulativeInd: toYesNo(profileData.companyCumulativeInd),
@@ -255,8 +315,8 @@ export const updateDevoteeProfile = async ({
             refDataName: fullName,
             firstName,
             lastName,
-            email: toBase64Safe(profileData.email) || base.email || '',
-            phone: toBase64Safe(profileData.phone, true) || base.phone || '',
+            email: encodeBase64(profileData.email) || base.email || '',
+            phone: encodeBase64(profileData.phone, true) || base.phone || '',
             zip: zipValue,
             zipCode: zipValue,
             cityTypes: toUpperSafe(profileData.cityTypes ?? base.cityTypes),
@@ -272,8 +332,8 @@ export const updateDevoteeProfile = async ({
             // Spouse & Household/Cumulative/Tax Indicators
             spouseName: profileData.spouseName ?? base.spouseName ?? '',
             spouseDob: profileData.spouseDob ?? base.spouseDob ?? '',
-            spousePhone: toBase64Safe(profileData.spousePhone, true),
-            spouseEmail: toBase64Safe(profileData.spouseEmail),
+            spousePhone: encodeBase64(profileData.spousePhone, true),
+            spouseEmail: encodeBase64(profileData.spouseEmail),
             spouseGotra: toUpperSafe(profileData.spouseGotra ?? base.spouseGotra),
             spouseNakshtra: toUpperSafe(
                 profileData.spouseNakshtra ?? base.spouseNakshtra
@@ -307,8 +367,8 @@ export const updateDevoteeProfile = async ({
                 profileData.languagePreferenceName ?? base.languagePreferenceName ?? null,
             requestForPriestName:
                 profileData.requestForPriestName ?? base.requestForPriestName ?? null,
-            priestEmail: toBase64Safe(profileData.priestEmail ?? base.priestEmail),
-            priestPhone: toBase64Safe(
+            priestEmail: encodeBase64(profileData.priestEmail ?? base.priestEmail),
+            priestPhone: encodeBase64(
                 profileData.priestPhone ?? base.priestPhone,
                 true
             ),
@@ -320,8 +380,8 @@ export const updateDevoteeProfile = async ({
 
             // Company Details (both top-level & companyDetail[] array)
             companyName: profileData.companyName ?? base.companyName ?? '',
-            companyEmail: toBase64Safe(profileData.companyEmail),
-            companyPhone: toBase64Safe(profileData.companyPhone, true),
+            companyEmail: encodeBase64(profileData.companyEmail),
+            companyPhone: encodeBase64(profileData.companyPhone, true),
             website: profileData.website ?? base.website ?? '',
             companyStatus: profileData.companyStatus ?? base.companyStatus ?? 'ACTIVE',
             companyCumulativeInd: toYesNo(
@@ -357,7 +417,165 @@ export const updateDevoteeProfile = async ({
     return response?.data || response;
 };
 
+/**
+ * Updates a devotee's email address via `/api/auth/changeEmail`.
+ *
+ * @param {Object} params
+ * @param {string} params.memberId
+ * @param {string} params.userName
+ * @param {string} params.email
+ * @param {AbortSignal} [params.signal]
+ * @returns {Promise<{ statusCode: number, message: string, data?: Object }>}
+ */
+export const changeDevoteeEmail = async ({
+    memberId,
+    userName,
+    email,
+    signal,
+}) => {
+    const cleanMemberId = String(memberId || '').trim();
+    const cleanEmail = String(email || '').trim();
+    const cleanUserName = String(userName || 'WEBSITE_USER').trim();
+
+    if (!cleanMemberId) {
+        throw new Error('Member ID is required to update email address.');
+    }
+    if (!cleanEmail) {
+        throw new Error('Please enter a valid email address.');
+    }
+
+    const payload = {
+        clientId: ENV_CONFIG.CLIENT_ID,
+        userName: cleanUserName,
+        memberId: cleanMemberId,
+        email: cleanEmail,
+    };
+
+    try {
+        const response = await apiClient.post(
+            ENDPOINTS.CHANGE_EMAIL,
+            payload,
+            { signal, pre: false }
+        );
+
+        const parsed = parseAuthContactEnvelope(
+            response,
+            'Unable to update email address.'
+        );
+
+        if (parsed.statusCode !== 1) {
+            const err = new Error(parsed.message);
+            err.statusCode = parsed.statusCode;
+            err.conflictData = parsed.data;
+            throw err;
+        }
+
+        return {
+            statusCode: 1,
+            message: parsed.message || 'Email Id updated successfully',
+            data: parsed.data,
+        };
+    } catch (rawErr) {
+        if (
+            rawErr?.isCanceled ||
+            rawErr?.name === 'CanceledError' ||
+            rawErr?.name === 'AbortError' ||
+            rawErr?.statusCode !== undefined
+        ) {
+            throw rawErr;
+        }
+        const parsed = parseAuthContactEnvelope(
+            rawErr,
+            'Unable to update email address.'
+        );
+        const err = new Error(parsed.message);
+        err.statusCode = parsed.statusCode || -1;
+        err.conflictData = parsed.data;
+        throw err;
+    }
+};
+
+/**
+ * Updates a devotee's mobile number via `/api/auth/changeMobileNumber`.
+ *
+ * @param {Object} params
+ * @param {string} params.memberId
+ * @param {string} params.userName
+ * @param {string} params.mobile
+ * @param {AbortSignal} [params.signal]
+ * @returns {Promise<{ statusCode: number, message: string, data?: Object }>}
+ */
+export const changeDevoteeMobileNumber = async ({
+    memberId,
+    userName,
+    mobile,
+    signal,
+}) => {
+    const cleanMemberId = String(memberId || '').trim();
+    const cleanMobile = String(mobile || '').replace(/\D/g, '').trim();
+    const cleanUserName = String(userName || 'WEBSITE_USER').trim();
+
+    if (!cleanMemberId) {
+        throw new Error('Member ID is required to update mobile number.');
+    }
+    if (!cleanMobile || cleanMobile.length < 7) {
+        throw new Error('Please enter a valid mobile number.');
+    }
+
+    const payload = {
+        clientId: ENV_CONFIG.CLIENT_ID,
+        userName: cleanUserName,
+        memberId: cleanMemberId,
+        mobile: cleanMobile,
+    };
+
+    try {
+        const response = await apiClient.post(
+            ENDPOINTS.CHANGE_MOBILE_NUMBER,
+            payload,
+            { signal, pre: false }
+        );
+
+        const parsed = parseAuthContactEnvelope(
+            response,
+            'Unable to update mobile number.'
+        );
+
+        if (parsed.statusCode !== 1) {
+            const err = new Error(parsed.message);
+            err.statusCode = parsed.statusCode;
+            err.conflictData = parsed.data;
+            throw err;
+        }
+
+        return {
+            statusCode: 1,
+            message: parsed.message || 'Mobile number updated successfully',
+            data: parsed.data,
+        };
+    } catch (rawErr) {
+        if (
+            rawErr?.isCanceled ||
+            rawErr?.name === 'CanceledError' ||
+            rawErr?.name === 'AbortError' ||
+            rawErr?.statusCode !== undefined
+        ) {
+            throw rawErr;
+        }
+        const parsed = parseAuthContactEnvelope(
+            rawErr,
+            'Unable to update mobile number.'
+        );
+        const err = new Error(parsed.message);
+        err.statusCode = parsed.statusCode || -1;
+        err.conflictData = parsed.data;
+        throw err;
+    }
+};
+
 export default {
     fetchDevoteeProfile,
     updateDevoteeProfile,
+    changeDevoteeEmail,
+    changeDevoteeMobileNumber,
 };
