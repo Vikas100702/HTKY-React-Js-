@@ -1,12 +1,5 @@
-/**
- * @file hsky/src/api/apiClient.js
- * @description Centralized Axios HTTP transport layer for HSKY (Hindu School of Kentucky).
- * Routes requests to the configured primary backend with AbortController cancellation safety,
- * request breadcrumbs, and normalized enterprise error envelopes.
- */
-
 import axios from "axios";
-import { API_BASE_URLS, API_NETWORK_CONFIG } from "@/constants/apiConstants";
+import { BASE_URL, PRE_BASE_URL, NETWORK_TIMEOUTS } from "@/constants/apiConstants";
 import { addBreadcrumb, logError, logWarn } from "@/utils/logger";
 
 /**
@@ -14,8 +7,8 @@ import { addBreadcrumb, logError, logWarn } from "@/utils/logger";
  * UI components must NEVER import this directly; consume exclusively via `hooks/queries/`.
  */
 export const apiClient = axios.create({
-    baseURL: API_BASE_URLS.PRIMARY,
-    timeout: API_NETWORK_CONFIG.DEFAULT_TIMEOUT_MS,
+    baseURL: PRE_BASE_URL,
+    timeout: NETWORK_TIMEOUTS.DEFAULT_MS,
     headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
@@ -24,12 +17,19 @@ export const apiClient = axios.create({
 
 /**
  * Request Interceptor:
+ * - Routes to `BASE_URL` when `config.pre === false`, otherwise uses `PRE_BASE_URL`.
  * - Attaches Bearer token if provided.
  * - Records diagnostic breadcrumbs and warns in dev if `AbortSignal` is missing.
  */
 apiClient.interceptors.request.use(
     (config) => {
         const nextConfig = { ...config };
+
+        if (nextConfig.pre === false) {
+            nextConfig.baseURL = BASE_URL;
+        } else {
+            nextConfig.baseURL = PRE_BASE_URL;
+        }
 
         if (nextConfig.token) {
             nextConfig.headers = {
@@ -45,10 +45,15 @@ apiClient.interceptors.request.use(
             );
         }
 
-        addBreadcrumb("api", `HTTP ${(nextConfig.method || "GET").toUpperCase()} ${nextConfig.url || ""}`, {
-            baseURL: nextConfig.baseURL,
-            hasSignal: Boolean(nextConfig.signal),
-        });
+        addBreadcrumb(
+            "api",
+            `HTTP ${(nextConfig.method || "GET").toUpperCase()} ${nextConfig.url || ""}`,
+            {
+                baseURL: nextConfig.baseURL,
+                pre: nextConfig.pre !== false,
+                hasSignal: Boolean(nextConfig.signal),
+            }
+        );
 
         return nextConfig;
     },
