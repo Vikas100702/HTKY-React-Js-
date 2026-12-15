@@ -11,8 +11,12 @@ export const NETWORK_TIMEOUTS = Object.freeze({
 export const ENDPOINTS = Object.freeze({
     FILTER_API: "/api/appgen/filterAPI",
 });
-
+ 
 export const QUERY_KEYS = Object.freeze({
+    HEADER: Object.freeze(["hsky", "header"]),
     NAV_MENU: Object.freeze(["hsky", "navMenu"]),
+    FOOTER: Object.freeze(["hsky", "footer"]),
     HOME_CONTENT: Object.freeze(["hsky", "homeContent"]),
+    SCHOOL_SESSION: Object.freeze(["hsky", "schoolSession"]),
+    CLASSES: Object.freeze(["hsky", "classes"]),
 });
