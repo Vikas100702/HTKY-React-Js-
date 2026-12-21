@@ -25,7 +25,7 @@ export const DEFAULT_HSKY_NAV_ITEMS = Object.freeze([
         id: "hsky-nav-events",
         refDataName: "events",
         label: "EVENTS",
-        path: ROUTES.HOME,
+        path: ROUTES.EVENTS,
         isExternal: false,
         iconUrl: "",
         children: Object.freeze([]),
