@@ -19,4 +19,5 @@ export const QUERY_KEYS = Object.freeze({
     HOME_CONTENT: Object.freeze(["hsky", "homeContent"]),
     SCHOOL_SESSION: Object.freeze(["hsky", "schoolSession"]),
     CLASSES: Object.freeze(["hsky", "classes"]),
+    GALLERY: Object.freeze(["hsky", "gallery"]),
 });
