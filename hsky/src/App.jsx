@@ -1,6 +1,7 @@
-import { Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import {
   BrowserRouter,
+  Link,
   Navigate,
   Route,
   Routes,
@@ -12,7 +13,21 @@ import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { HomePage } from "@/pages/Home/HomePage";
 import { ROUTES } from "@/constants/routes";
 import { APP_COLORS } from "@/constants/appColors";
-import { APP_FONTS } from "@/constants/appTheme";
+import { APP_ELEVATION, APP_FONTS, APP_STRINGS } from "@/constants/appTheme";
+
+
+// GALLERY PAGES
+const GalleryPage = lazy(() =>
+  import("@/pages/Gallery/GalleryPage").then((m) => ({
+    default: m.GalleryPage,
+  })),
+);
+
+const GalleryDetailPage = lazy(() =>
+  import("@/pages/Gallery/GalleryDetailPage").then((m) => ({
+    default: m.GalleryDetailPage,
+  })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -64,9 +79,33 @@ const RouteLoadingFallback = () => (
       className="text-xs font-bold uppercase tracking-wider"
       style={{ color: APP_COLORS.primary, fontFamily: APP_FONTS.body }}
     >
-      Loading Content...
+      Loading {APP_STRINGS.schoolShortName} Content...
     </p>
   </div>
+);
+
+const NotFoundFallback = () => (
+  <section
+    className="w-full min-h-[60vh] flex flex-col items-center justify-center px-4 py-12 text-center"
+    style={{ backgroundColor: APP_COLORS.canvas, fontFamily: APP_FONTS.body }}
+  >
+    <h1
+      className="text-2xl sm:text-3xl font-bold"
+      style={{ color: APP_COLORS.primary, fontFamily: APP_FONTS.heading }}
+    >
+      404 - Page Not Found
+    </h1>
+    <p className="mt-2 text-sm text-stone-600 max-w-md">
+      The page you requested could not be found on {APP_STRINGS.schoolName}.
+    </p>
+    <Link
+      to={ROUTES.HOME}
+      className={`mt-5 inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-95 ${APP_ELEVATION.focusRingClass}`}
+      style={{ backgroundColor: APP_COLORS.primary }}
+    >
+      Return to Home
+    </Link>
+  </section>
 );
 
 const AppRoutes = () => {
@@ -79,7 +118,33 @@ const AppRoutes = () => {
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route element={<MainLayout />}>
+            {/* HOME PAGE ROUTE */}
               <Route path={ROUTES.HOME} element={<HomePage />} />
+
+              {/* GALLERY ROUTES */}
+              <Route
+                path={ROUTES.GALLERY}
+                element={
+                  <SectionErrorBoundary
+                    sectionName="GalleryPage"
+                    resetKey={location.key}
+                  >
+                    <GalleryPage />
+                  </SectionErrorBoundary>
+                }
+              />
+              <Route
+                path={ROUTES.GALLERY_DETAIL}
+                element={
+                  <SectionErrorBoundary
+                    sectionName="GalleryDetailPage"
+                    resetKey={location.key}
+                  >
+                    <GalleryDetailPage />
+                  </SectionErrorBoundary>
+                }
+              />
+              <Route path="/404" element={<NotFoundFallback />} />
               <Route
                 path={ROUTES.NOT_FOUND}
                 element={<Navigate to={ROUTES.HOME} replace />}
@@ -92,6 +157,9 @@ const AppRoutes = () => {
   );
 };
 
+/**
+ * Top-level HSKY application provider wrapper.
+ */
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
