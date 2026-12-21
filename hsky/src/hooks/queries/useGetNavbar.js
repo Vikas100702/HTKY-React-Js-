@@ -34,7 +34,7 @@ export const DEFAULT_HSKY_NAV_ITEMS = Object.freeze([
         id: "hsky-nav-gallery",
         refDataName: "gallery",
         label: "GALLERY",
-        path: ROUTES.HOME,
+        path: ROUTES.GALLERY,
         isExternal: false,
         iconUrl: "",
         children: Object.freeze([]),
