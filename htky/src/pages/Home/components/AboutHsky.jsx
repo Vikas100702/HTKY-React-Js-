@@ -1,10 +1,3 @@
-/**
- * @file src/pages/Home/components/AboutHsky.jsx
- * @description About HSKY section on a rich Heritage Maroon & Saffron Gold surface.
- * Uses static ES6 asset imports, `APP_COLORS` / `APP_FONTS` theme tokens,
- * and consumes `useGetAboutHsky` with zero business logic in JSX.
- */
-
 import { useNavigate } from "react-router-dom";
 import { Send } from "lucide-react";
 import { useGetAboutHsky } from "../../../hooks/queries/Home/useAboutHinduSchool";
@@ -131,25 +124,47 @@ export const AboutHsky = () => {
 
                   {Array.isArray(item.buttons) && item.buttons.length > 0 && (
                     <div className="pt-1 flex flex-wrap items-center justify-end gap-3 w-full">
-                      {item.buttons.map((btn, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          onClick={() => navigate(btn.path)}
-                          className="group inline-flex h-10 items-center justify-center gap-2 px-6 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2"
-                          style={{
-                            backgroundColor: APP_COLORS.secondary,
-                            color: "#2A1700",
-                            fontFamily: APP_FONTS.body,
-                          }}
-                        >
-                          <span>{btn.label}</span>
-                          <Send
-                            className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                            aria-hidden="true"
-                          />
-                        </button>
-                      ))}
+                      {item.buttons.map((btn, idx) =>
+                        btn.isExternal ? (
+                          <a
+                            key={idx}
+                            href={btn.path}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${btn.label} (opens in a new tab)`}
+                            className="group inline-flex h-10 items-center justify-center gap-2 px-6 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+                            style={{
+                              backgroundColor: APP_COLORS.secondary,
+                              color: "#2A1700",
+                              fontFamily: APP_FONTS.body,
+                            }}
+                          >
+                            <span>{btn.label}</span>
+                            <Send
+                              className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                              aria-hidden="true"
+                            />
+                          </a>
+                        ) : (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => navigate(btn.path)}
+                            className="group inline-flex h-10 items-center justify-center gap-2 px-6 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 shadow-md hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2"
+                            style={{
+                              backgroundColor: APP_COLORS.secondary,
+                              color: "#2A1700",
+                              fontFamily: APP_FONTS.body,
+                            }}
+                          >
+                            <span>{btn.label}</span>
+                            <Send
+                              className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                              aria-hidden="true"
+                            />
+                          </button>
+                        ),
+                      )}
                     </div>
                   )}
                 </div>
