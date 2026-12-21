@@ -13,6 +13,7 @@ export const ROUTES = Object.freeze({
     HOME: "/",
     GALLERY: "/gallery",
     GALLERY_DETAIL: "/gallery/:slug/:id",
+    EVENTS: "/events",
     NOT_FOUND: "*",
 });
 
