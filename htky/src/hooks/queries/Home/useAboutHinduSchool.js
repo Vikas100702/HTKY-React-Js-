@@ -4,6 +4,7 @@ import { apiClient } from '../../../api/client';
 import { ENDPOINTS } from '../../../constants/apiConstants';
 import { buildComponentConfigPayload } from '../../../utils/apiPayloadBuilder';
 import bannerImg from '../../../assets/banner.jpg';
+import { APP_URLS } from '../../../../../shared/config/envConfig';
 
 const DEFAULT_SCHOOL_DATA = [
     {
@@ -12,7 +13,7 @@ const DEFAULT_SCHOOL_DATA = [
         description: 'Hindu School of Kentucky is formally founded in 2000 by small group of parent volunteers. Affiliated with and operating under auspices of Hindu Temple of Kentucky (HTKY). Steady growth over past 25 years with highest enrollment of 150 students.Weekly classes held at the HTKY premises in the classrooms and other designated rooms.',
         imageUrl: bannerImg,
         buttons: [
-            { label: 'VIEW MORE', path: '/view-more' },
+            { label: 'VIEW MORE', path: APP_URLS.HSKY_URL, isExternal: true },
         ]
     }
 ];
@@ -34,17 +35,23 @@ const adaptAboutHskyData = (response) => {
             let formattedButtons;
 
             if (Array.isArray(item?.buttons) && item.buttons.length > 0) {
-                formattedButtons = item.buttons.map((btn) => ({
-                    label: btn?.label || btn?.text || 'VIEW MORE',
-                    path: btn?.path || btn?.link || '/view-more'
-                }));
-            } else if (Array.isArray(item?.buttonText)) {
-                // Support legacy array of strings like ['KNOW MORE', 'ABOUT DEITIES']
-                const defaultPaths = ['/view-more'];
-                formattedButtons = item.buttonText.map((text, i) => ({
-                    label: text,
-                    path: item?.paths?.[i] || defaultPaths[i] || '/view-more'
-                }));
+                formattedButtons = item.buttons.map((btn) => {
+                    const resolvedPath = btn?.path || btn?.link || APP_URLS.HSKY_URL;
+                    return {
+                        label: btn?.label || btn?.text || 'VIEW MORE',
+                        path: resolvedPath === '/view-more' ? APP_URLS.HSKY_URL : resolvedPath,
+                        isExternal: true,
+                    };
+                });
+            } else if (Array.isArray(item?.buttonText) && item.buttonText.length > 0) {
+                formattedButtons = item.buttonText.map((text, i) => {
+                    const resolvedPath = item?.paths?.[i] || APP_URLS.HSKY_URL;
+                    return {
+                        label: text || 'VIEW MORE',
+                        path: resolvedPath === '/view-more' ? APP_URLS.HSKY_URL : resolvedPath,
+                        isExternal: true,
+                    };
+                });
             } else {
                 formattedButtons = DEFAULT_SCHOOL_DATA[0].buttons;
             }
