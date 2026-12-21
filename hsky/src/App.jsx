@@ -11,10 +11,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MainLayout } from "@/components/layout/MainLayout";
 import { SectionErrorBoundary } from "@/components/common/ErrorBoundary";
 import { HomePage } from "@/pages/Home/HomePage";
-import { ROUTES } from "@/constants/routes";
+import { ROUTES } from "./constants/routes";
 import { APP_COLORS } from "@/constants/appColors";
 import { APP_ELEVATION, APP_FONTS, APP_STRINGS } from "@/constants/appTheme";
-
 
 // GALLERY PAGES
 const GalleryPage = lazy(() =>
@@ -26,6 +25,13 @@ const GalleryPage = lazy(() =>
 const GalleryDetailPage = lazy(() =>
   import("@/pages/Gallery/GalleryDetailPage").then((m) => ({
     default: m.GalleryDetailPage,
+  })),
+);
+
+// Events Pages
+const EventsPage = lazy(() =>
+  import("@/pages/Events/EventsPage").then((m) => ({
+    default: m.EventsPage,
   })),
 );
 
@@ -118,7 +124,7 @@ const AppRoutes = () => {
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route element={<MainLayout />}>
-            {/* HOME PAGE ROUTE */}
+              {/* HOME PAGE ROUTE */}
               <Route path={ROUTES.HOME} element={<HomePage />} />
 
               {/* GALLERY ROUTES */}
@@ -141,6 +147,19 @@ const AppRoutes = () => {
                     resetKey={location.key}
                   >
                     <GalleryDetailPage />
+                  </SectionErrorBoundary>
+                }
+              />
+
+              {/* EVENT ROUTES */}
+              <Route
+                path={ROUTES.EVENTS}
+                element={
+                  <SectionErrorBoundary
+                    sectionName="EventsPage"
+                    resetKey={location.key}
+                  >
+                    <EventsPage />
                   </SectionErrorBoundary>
                 }
               />
