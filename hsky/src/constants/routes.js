@@ -11,6 +11,8 @@ import { APP_URLS } from "@shared/config/envConfig";
  */
 export const ROUTES = Object.freeze({
     HOME: "/",
+    GALLERY: "/gallery",
+    GALLERY_DETAIL: "/gallery/:slug/:id",
     NOT_FOUND: "*",
 });
 
