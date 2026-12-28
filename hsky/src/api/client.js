@@ -26,7 +26,7 @@ apiClient.interceptors.request.use(
         const nextConfig = { ...config };
 
         if (nextConfig.pre === false) {
-            nextConfig.baseURL = BASE_URL;
+            nextConfig.baseURL = PRE_BASE_URL;
         } else {
             nextConfig.baseURL = PRE_BASE_URL;
         }
