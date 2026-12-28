@@ -267,7 +267,6 @@ export const useHskyPaymentGateway = ({ forceTestMode = false } = {}) => {
 
 /**
  * Reserves a temporary session via `ENDPOINTS.ADD_SERVICE_CART_TEMP`.
- * Intentionally omits `InvNumber` / `batchNo` (assigned by the payment response).
  */
 export const useAddTempCart = () => {
     const authUser = useAuthStore((state) => state.user);
@@ -275,8 +274,15 @@ export const useAddTempCart = () => {
 
     return useMutation({
         mutationFn: async (
-            { totalAmount = 0, cardData = [], eventDetail = {}, serviceDetail = {} },
-            { signal } = {}
+            {
+                invoiceNum,
+                totalAmount = 0,
+                cardData = [],
+                eventDetail = {},
+                serviceDetail = {},
+                signal: callerSignal,
+            },
+            { signal: querySignal } = {}
         ) => {
             const { cartCreDate, cartCreTime } = getFormattedCartTimestamp();
             const { memberId, memberName, prsnEmail, prsnPhone } = resolveParentAuth(
@@ -289,6 +295,7 @@ export const useAddTempCart = () => {
                 eventDetail,
                 serviceDetail,
                 Paymenttype: "CREDIT CARD",
+                InvNumber: String(invoiceNum || Date.now()),
                 totalAmount: Number(totalAmount || 0),
                 acharyasanbhavana: 0,
                 generaldonations: 0,
@@ -310,7 +317,7 @@ export const useAddTempCart = () => {
                 const response = await apiClient.post(
                     ENDPOINTS.ADD_SERVICE_CART_TEMP,
                     payload,
-                    { signal }
+                    { signal: callerSignal || querySignal }
                 );
                 return response?.data || response;
             } catch (error) {
@@ -329,8 +336,17 @@ export const useAddTempCart = () => {
 export const useProcessMpiPayment = () => {
     return useMutation({
         mutationFn: async (
-            { token, totalAmount, name, address = "", zipcode, isTest = true },
-            { signal } = {}
+            {
+                token,
+                totalAmount,
+                name,
+                address = "",
+                zipcode,
+                invoiceNum,
+                isTest = true,
+                signal: callerSignal,
+            },
+            { signal: querySignal } = {}
         ) => {
             const roundedAmount = Math.round((Number(totalAmount) || 0) * 100) / 100;
             const amountInCents = Math.round(roundedAmount * 100);
@@ -345,10 +361,13 @@ export const useProcessMpiPayment = () => {
                 address: String(address || "").trim(),
                 zipcode: String(zipcode || "").trim(),
                 clientId: ENV_CONFIG.CLIENT_ID,
+                InvoiceNum: String(invoiceNum || Date.now()),
             };
 
             try {
-                const response = await apiClient.post(endpoint, payload, { signal });
+                const response = await apiClient.post(endpoint, payload, {
+                    signal: callerSignal || querySignal,
+                });
                 return response?.data || response;
             } catch (error) {
                 if (!error?.isCanceled) {
