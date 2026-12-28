@@ -1,178 +1,212 @@
-import { useState } from "react";
-import { AlertCircle, Calendar, Clock } from "lucide-react";
-import { APP_COLORS } from "@/constants/appColors";
+/**
+ * @file hsky/src/pages/Events/registration/components/Step3ReviewConfirm.jsx
+ * @description Step 3 (Submit) summary view for the HSKY Event Registration modal.
+ * Displays selected students in exact check order (`selectedStudentIds[0]` = Student,
+ * subsequent selections = Sibling) with replacement late fees when `isLateFeeActive`
+ * is true, inside the "Class Register Details" fieldset.
+ */
 
-const SummaryRow = ({ label, value }) => {
-  if (!value) return null;
+import { useMemo } from "react";
+import { useGetSchoolEvents } from "@/hooks/queries/Events/useGetSchoolEvents";
 
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 py-2 border-b border-stone-100 last:border-b-0 text-sm">
-      <span className="text-stone-500 text-xs font-medium">{label}</span>
-      <span className="font-semibold text-stone-900 sm:text-right break-words">
-        {value}
-      </span>
-    </div>
-  );
+const formatUsd = (amount) => {
+  const num = Number(amount);
+  return Number.isFinite(num) && num >= 0 ? `$ ${num.toFixed(2)}` : "$ 0.00";
 };
 
+/**
+ * Computes active unit rates (base vs. replacement late fee) for an event.
+ */
+const resolveEventRates = (eventObj) => {
+  const isLate = Boolean(eventObj?.isLateFeeActive);
+  const baseStudent = Number(eventObj?.studentFeeAmount || 0);
+  const baseSibling = Number(
+    eventObj?.siblingFeeAmount > 0 ? eventObj.siblingFeeAmount : baseStudent,
+  );
+  const lateStudent = Number(
+    eventObj?.lateStudentFeeAmount > 0
+      ? eventObj.lateStudentFeeAmount
+      : baseStudent,
+  );
+  const lateSibling = Number(
+    eventObj?.lateSiblingFeeAmount > 0
+      ? eventObj.lateSiblingFeeAmount
+      : lateStudent,
+  );
+
+  const studentRate = isLate ? lateStudent : baseStudent;
+  const siblingRate = isLate ? lateSibling : baseSibling;
+  const isFree =
+    Boolean(eventObj?.isFreeEvent) || (studentRate === 0 && siblingRate === 0);
+
+  return {
+    isLate,
+    isFree,
+    studentRate: isFree ? 0 : studentRate,
+    siblingRate: isFree ? 0 : siblingRate,
+  };
+};
+
+/**
+ * Pure presentational component for Step 3: Submit / Class Register Details.
+ *
+ * @param {{
+ *   eventItem: object,
+ *   formData: object,
+ *   onBack: () => void,
+ *   onConfirm: () => void,
+ * }} props
+ */
 export const Step3ReviewConfirm = ({
   eventItem,
   formData,
-  onChange,
   onBack,
   onConfirm,
 }) => {
-  const [validationError, setValidationError] = useState("");
-  const primaryColor = APP_COLORS?.primary || "#900000";
+  const { data: schoolEvents = [] } = useGetSchoolEvents();
 
-  const fullStudentName = [formData.studentFirstName, formData.studentLastName]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
+  const resolvedEvent = useMemo(() => {
+    if (!eventItem?.id) return eventItem || {};
+    const matched = schoolEvents.find(
+      (ev) => String(ev.id) === String(eventItem.id),
+    );
+    return matched || eventItem;
+  }, [schoolEvents, eventItem]);
+
+  const students = useMemo(
+    () => (Array.isArray(formData.students) ? formData.students : []),
+    [formData.students],
+  );
+  const selectedIds = Array.isArray(formData.selectedStudentIds)
+    ? formData.selectedStudentIds
+    : [];
+
+  const { isLate, isFree, studentRate, siblingRate } = useMemo(
+    () => resolveEventRates(resolvedEvent),
+    [resolvedEvent],
+  );
+
+  // Build rows strictly in check order (`selectedIds[0]` = Student, rest = Sibling)
+  const { summaryRows, totalAmount } = useMemo(() => {
+    const studentById = new Map(
+      students.map((student) => [String(student.id), student]),
+    );
+
+    let total = 0;
+    const rows = [];
+
+    selectedIds.forEach((selectedId) => {
+      const student = studentById.get(String(selectedId));
+      if (!student) return;
+
+      const isFirstStudent = rows.length === 0;
+      const amount = isFree ? 0 : isFirstStudent ? studentRate : siblingRate;
+      total += amount;
+
+      rows.push({
+        id: student.id,
+        fullName: `${student.firstName || ""} ${student.lastName || ""}`.trim(),
+        eventName: resolvedEvent?.title || "HSKY School Event",
+        roleLabel: isFirstStudent ? "Student" : "Sibling",
+        amount,
+      });
+    });
+
+    return { summaryRows: rows, totalAmount: total };
+  }, [students, selectedIds, isFree, studentRate, siblingRate, resolvedEvent]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-
-    if (!formData.agreedToGuidelines) {
-      setValidationError(
-        "Please confirm that the details are accurate and that you agree to the event guidelines.",
-      );
-      return;
-    }
-
-    setValidationError("");
-    onConfirm();
+    onConfirm?.();
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <h3 className="text-base font-bold text-stone-900">Review & Confirm</h3>
-        <p className="text-xs text-stone-600 mt-0.5">
-          Please verify all details before completing your registration.
-        </p>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      {/* Gray outer container matching target layout */}
+      <div className="rounded-lg bg-stone-100/90 p-3 sm:p-5">
+        <fieldset className="rounded-md border border-stone-900 bg-white px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
+          <legend className="px-2 text-sm sm:text-base font-medium text-stone-900">
+            Class Register Details
+          </legend>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left min-w-[520px]">
+              <thead>
+                <tr className="border-b border-stone-200 text-xs sm:text-sm font-bold text-stone-900">
+                  <th className="py-2.5 pr-3 w-12">#</th>
+                  <th className="py-2.5 px-3">Student Name</th>
+                  <th className="py-2.5 px-3">Event Name</th>
+                  <th className="py-2.5 pl-3 text-right">Amount</th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-stone-200 text-sm text-stone-800">
+                {summaryRows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="py-6 text-center text-xs text-stone-500"
+                    >
+                      No students selected. Please go back and select at least
+                      one student.
+                    </td>
+                  </tr>
+                ) : (
+                  summaryRows.map((row, index) => (
+                    <tr key={row.id}>
+                      <td className="py-3 pr-3 font-medium text-stone-700 tabular-nums">
+                        {index + 1}
+                      </td>
+                      <td className="py-3 px-3 font-medium text-stone-900">
+                        <span>{row.fullName || "—"}</span>
+                        {!isFree && (
+                          <span className="ml-2 text-[11px] font-normal text-stone-500">
+                            ({row.roleLabel}
+                            {isLate ? " • Late Fee" : ""})
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-stone-800">
+                        {row.eventName}
+                      </td>
+                      <td className="py-3 pl-3 text-right font-medium text-stone-900 tabular-nums whitespace-nowrap">
+                        {formatUsd(row.amount)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Right-aligned Total Row */}
+          <div className="mt-3 pt-3 border-t border-stone-200 flex items-center justify-end gap-2 text-sm sm:text-base font-bold text-stone-900">
+            <span>Amount To Pay:</span>
+            <span className="tabular-nums">{formatUsd(totalAmount)}</span>
+          </div>
+        </fieldset>
       </div>
 
-      {validationError && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
-        >
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>{validationError}</span>
-        </div>
-      )}
-
-      {/* Event Summary */}
-      <div className="rounded-lg border border-stone-200 bg-[#FAF8F5] p-4 space-y-2">
-        <div className="flex items-start justify-between gap-3">
-          <h4 className="text-sm font-bold text-stone-900 leading-snug">
-            {eventItem.title}
-          </h4>
-          {!eventItem.isFreeEvent && eventItem.studentFeeLabel && (
-            <span
-              className="text-base font-bold tabular-nums shrink-0"
-              style={{ color: primaryColor }}
-            >
-              {eventItem.studentFeeLabel}
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-600 tabular-nums">
-          {eventItem.dateRange && (
-            <span className="inline-flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-              {eventItem.dateRange}
-            </span>
-          )}
-          {eventItem.timeRange && (
-            <span className="inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-              {eventItem.timeRange}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Student & Parent Summaries */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="rounded-lg border border-stone-200 bg-white p-4">
-          <h4
-            className="text-xs font-bold uppercase tracking-wider mb-2"
-            style={{ color: primaryColor }}
-          >
-            Student Details
-          </h4>
-          <SummaryRow label="Name" value={fullStudentName} />
-          <SummaryRow label="Age" value={formData.studentAge} />
-          <SummaryRow label="Grade" value={formData.studentGrade} />
-          <SummaryRow label="T-Shirt Size" value={formData.tShirtSize} />
-        </div>
-
-        <div className="rounded-lg border border-stone-200 bg-white p-4">
-          <h4
-            className="text-xs font-bold uppercase tracking-wider mb-2"
-            style={{ color: primaryColor }}
-          >
-            Parent / Guardian
-          </h4>
-          <SummaryRow label="Name" value={formData.parentName} />
-          <SummaryRow label="Email" value={formData.parentEmail} />
-          <SummaryRow label="Phone" value={formData.parentPhone} />
-          <SummaryRow
-            label="Emergency Contact"
-            value={formData.emergencyContact}
-          />
-        </div>
-      </div>
-
-      {formData.notes?.trim() && (
-        <div className="rounded-lg border border-stone-200 bg-white p-4">
-          <h4
-            className="text-xs font-bold uppercase tracking-wider mb-1"
-            style={{ color: primaryColor }}
-          >
-            Additional Notes
-          </h4>
-          <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-line">
-            {formData.notes.trim()}
-          </p>
-        </div>
-      )}
-
-      {/* Confirmation Checkbox */}
-      <label className="flex items-start gap-2.5 cursor-pointer pt-1">
-        <input
-          type="checkbox"
-          checked={Boolean(formData.agreedToGuidelines)}
-          onChange={(e) => onChange("agreedToGuidelines", e.target.checked)}
-          className="mt-0.5 h-4 w-4 rounded border-stone-300 accent-[#900000] cursor-pointer"
-        />
-        <span className="text-xs text-stone-700 leading-relaxed">
-          I confirm that the above details are accurate and agree to follow the
-          HSKY event guidelines.
-        </span>
-      </label>
-
-      {/* Footer Actions */}
-      <div className="pt-4 border-t border-stone-200 flex items-center justify-between gap-3">
+      {/* Footer Actions: Previous (gray) & Submit (green) */}
+      <div className="flex items-center justify-between gap-3 pt-1">
         <button
           type="button"
           onClick={onBack}
-          className="px-5 py-2 rounded-full border border-stone-300 bg-white text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer"
+          className="px-6 py-2.5 rounded-md bg-stone-600 hover:bg-stone-700 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
         >
-          Back
+          Previous
         </button>
 
         <button
           type="submit"
-          className="px-6 py-2 rounded-full text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
-          style={{ backgroundColor: primaryColor }}
+          disabled={summaryRows.length === 0}
+          className="px-7 py-2.5 rounded-md bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
         >
-          Confirm Registration
+          Submit
         </button>
       </div>
     </form>
   );
 };
+
+export default Step3ReviewConfirm;
