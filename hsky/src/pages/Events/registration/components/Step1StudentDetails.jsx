@@ -1,7 +1,17 @@
-import { useState } from "react";
-import { AlertCircle, CheckCircle2, Loader2, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { APP_COLORS } from "@/constants/appColors";
 import { useGetConsentPolicies } from "@/hooks/queries/Events/useGetConsentPolicies";
+import { ParentLoginModal } from "@/components/auth/ParentLoginModal";
 import { ConsentPolicyModal } from "./ConsentPolicyModal";
 
 const HEAR_ABOUT_OPTIONS = [
@@ -29,6 +39,22 @@ const GRADE_OPTIONS = [
   "Grade 12",
 ];
 
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
 const INPUT_CLASS =
   "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-[#900000] focus:outline-none focus:ring-2 focus:ring-[#900000]/15 transition-colors disabled:bg-stone-100 disabled:text-stone-500";
 
@@ -42,11 +68,262 @@ const createEmptyStudent = (index = 1) => ({
   firstName: "",
   lastName: "",
   grade: "",
+  isExisting: false,
 });
+
+const parseSlashDate = (value) => {
+  if (!value || typeof value !== "string") return null;
+  const parts = value.trim().split("/");
+  if (parts.length !== 3) return null;
+  const [mm, dd, yyyy] = parts.map((p) => parseInt(p, 10));
+  if (!mm || !dd || !yyyy || mm < 1 || mm > 12 || dd < 1 || dd > 31) {
+    return null;
+  }
+  const date = new Date(yyyy, mm - 1, dd);
+  return isNaN(date.getTime()) ? null : date;
+};
+
+const formatToSlashDate = (year, monthIndex, day) => {
+  const mm = String(monthIndex + 1).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${mm}/${dd}/${year}`;
+};
+
+/**
+ * Heritage Calendar Popover for Consent Signed Date.
+ * Allows selecting ONLY Today and Future dates in `MM/DD/YYYY` format.
+ * Past dates, past months, and past years are disabled.
+ */
+const ConsentDatePicker = ({ value, onChange, primaryColor }) => {
+  const todayMidnight = (() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  })();
+
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth();
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [viewDate, setViewDate] = useState(() => {
+    const parsed = parseSlashDate(value);
+    if (parsed && parsed.getTime() >= todayMidnight) return parsed;
+    return new Date();
+  });
+  const calendarRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleClickOutside = (e) => {
+      if (calendarRef.current && !calendarRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+  const daysCount = new Date(year, month + 1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+
+  const days = Array.from({ length: daysCount }, (_, i) => i + 1);
+  const blanks = Array.from({ length: firstDay }, (_, i) => i);
+
+  // Only current year through next 20 years
+  const yearOptions = Array.from({ length: 21 }, (_, i) => currentYear + i);
+
+  const isPrevMonthDisabled =
+    year < currentYear || (year === currentYear && month <= currentMonth);
+
+  const handleToggle = () => {
+    if (!isOpen) {
+      const parsed = parseSlashDate(value);
+      setViewDate(
+        parsed && parsed.getTime() >= todayMidnight ? parsed : new Date(),
+      );
+    }
+    setIsOpen((prev) => !prev);
+  };
+
+  const handleDaySelect = (day) => {
+    const cellMidnight = new Date(year, month, day).getTime();
+    if (cellMidnight < todayMidnight) return;
+    onChange(formatToSlashDate(year, month, day));
+    setIsOpen(false);
+  };
+
+  const handleYearChange = (selectedYear) => {
+    const nextMonth =
+      selectedYear === currentYear && month < currentMonth
+        ? currentMonth
+        : month;
+    setViewDate(new Date(selectedYear, nextMonth, 1));
+  };
+
+  return (
+    <div className="relative w-full" ref={calendarRef}>
+      <button
+        id="reg-consent-date"
+        type="button"
+        onClick={handleToggle}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        className={`${INPUT_CLASS} flex items-center justify-between gap-2 text-left cursor-pointer`}
+      >
+        <span className={value ? "text-stone-900" : "text-stone-400"}>
+          {value || "MM/DD/YYYY"}
+        </span>
+        <Calendar
+          className="w-4 h-4 shrink-0"
+          style={{ color: primaryColor }}
+          aria-hidden="true"
+        />
+      </button>
+
+      {isOpen && (
+        <div
+          role="dialog"
+          aria-label="Choose Consent Signed Date"
+          className="absolute bottom-[calc(100%+8px)] right-0 sm:left-0 sm:right-auto p-3.5 bg-[#FFFDF9] rounded-xl shadow-[0_16px_40px_-10px_rgba(41,0,0,0.28)] border border-amber-200/90 z-50 w-[280px] sm:w-[300px]"
+        >
+          {/* Month / Year Navigation */}
+          <div className="flex justify-between items-center mb-3 pb-2 border-b border-amber-900/10">
+            <button
+              type="button"
+              disabled={isPrevMonthDisabled}
+              onClick={() => setViewDate(new Date(year, month - 1, 1))}
+              aria-label="Previous month"
+              className={`p-1.5 rounded-full transition-colors ${
+                isPrevMonthDisabled
+                  ? "text-stone-300 cursor-not-allowed"
+                  : "text-stone-600 hover:bg-[#FEF3C7]/70 hover:text-[#900000] cursor-pointer"
+              }`}
+            >
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+
+            <div className="flex items-center gap-1.5 font-bold text-stone-900 text-xs sm:text-sm">
+              <span>{MONTHS[month]}</span>
+              <select
+                value={year}
+                aria-label="Select year"
+                onChange={(e) => handleYearChange(Number(e.target.value))}
+                className="bg-[#FAF6F0] border border-amber-900/15 rounded-md px-1.5 py-0.5 text-xs font-bold cursor-pointer outline-none"
+                style={{ color: primaryColor }}
+              >
+                {yearOptions.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setViewDate(new Date(year, month + 1, 1))}
+              aria-label="Next month"
+              className="p-1.5 hover:bg-[#FEF3C7]/70 rounded-full text-stone-600 hover:text-[#900000] transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Weekday Row */}
+          <div className="grid grid-cols-7 mb-1.5">
+            {WEEKDAYS.map((d) => (
+              <div
+                key={d}
+                className="text-center text-[10px] font-extrabold uppercase text-amber-800/80 pb-1"
+              >
+                {d}
+              </div>
+            ))}
+          </div>
+
+          {/* Day Grid (Only Today & Future selectable) */}
+          <div className="grid grid-cols-7 gap-y-1 gap-x-0.5">
+            {blanks.map((_, i) => (
+              <div key={`blank-${i}`} className="w-8 h-8" />
+            ))}
+            {days.map((day) => {
+              const cellMidnight = new Date(year, month, day).getTime();
+              const isPast = cellMidnight < todayMidnight;
+              const isToday = cellMidnight === todayMidnight;
+              const dateStr = formatToSlashDate(year, month, day);
+              const isSelected = value === dateStr;
+
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  disabled={isPast}
+                  onClick={() => handleDaySelect(day)}
+                  className={`relative w-8 h-8 mx-auto rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                    isPast
+                      ? "text-stone-300 cursor-not-allowed select-none"
+                      : isSelected
+                        ? "text-white shadow-xs cursor-pointer"
+                        : "text-stone-700 hover:bg-[#FEF3C7]/80 hover:text-[#900000] cursor-pointer"
+                  }`}
+                  style={
+                    !isPast && isSelected
+                      ? { backgroundColor: primaryColor }
+                      : undefined
+                  }
+                >
+                  <span>{day}</span>
+                  {isToday && !isSelected && (
+                    <span
+                      className="absolute bottom-1 h-1 w-1 rounded-full"
+                      style={{ backgroundColor: primaryColor }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Compact read-only key-value display item for autofilled/verified data.
+ */
+const ReadOnlyField = ({ label, value, badge = null }) => (
+  <div className="rounded-md bg-stone-50 border border-stone-200/80 px-3 py-2">
+    <div className="flex items-center justify-between gap-2 mb-0.5">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+        {label}
+      </span>
+      {badge}
+    </div>
+    <p className="text-sm font-medium text-stone-900 break-words">
+      {value && String(value).trim() ? value : "—"}
+    </p>
+  </div>
+);
 
 /**
  * Reusable parent details fieldset for Mother or Father.
- * Renders inline OTP controls only when `isPrimary === true`.
+ * Shows clean read-only summary text when verified & autofilled;
+ * otherwise renders standard editable inputs + Verify trigger for Primary Parent.
  */
 const ParentDetailsSection = ({
   role,
@@ -66,7 +343,7 @@ const ParentDetailsSection = ({
   const lastNameValue = formData[`${prefix}LastName`] || "";
   const whatsappValue = formData[`${prefix}WhatsappConsent`] || "";
 
-  const isEmailLocked = isPrimary && verification.isEmailVerified;
+  const isLockedReadOnly = verification.isEmailVerified;
 
   return (
     <fieldset
@@ -86,97 +363,44 @@ const ParentDetailsSection = ({
         )}
       </legend>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {/* Email (+ OTP controls for Primary Parent) */}
-        <div>
-          <label htmlFor={`reg-${prefix}-email`} className={LABEL_CLASS}>
-            Email {isPrimary && <span className="text-red-600">*</span>}
-          </label>
-          <div className="flex items-stretch gap-2">
-            <input
-              id={`reg-${prefix}-email`}
-              type="email"
+      {isLockedReadOnly ? (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <ReadOnlyField
+              label="Email"
               value={emailValue}
-              disabled={isEmailLocked}
-              onChange={(e) => {
-                onChange(`${prefix}Email`, e.target.value);
-                if (
-                  isPrimary &&
-                  (verification.isOtpSent || verification.statusMessage?.text)
-                ) {
-                  verification.resetVerification();
-                }
-              }}
-              placeholder="Enter Email"
-              className={INPUT_CLASS}
+              badge={
+                isPrimary ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                    <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+                    Verified
+                  </span>
+                ) : null
+              }
             />
-
-            {isPrimary && !verification.isEmailVerified && (
-              <button
-                type="button"
-                onClick={verification.handleSendOtp}
-                disabled={verification.isSendingOtp}
-                className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg text-white text-xs font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer"
-                style={{ backgroundColor: primaryColor }}
-              >
-                {verification.isSendingOtp && (
-                  <Loader2
-                    className="w-3.5 h-3.5 animate-spin"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{verification.isOtpSent ? "Resend" : "Verify"}</span>
-              </button>
-            )}
-
-            {isPrimary && verification.isEmailVerified && (
-              <span className="shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Verified</span>
-              </span>
-            )}
+            <ReadOnlyField
+              label="Phone Number"
+              value={phoneValue ? `+1 ${phoneValue}` : ""}
+            />
+            <ReadOnlyField label="First Name" value={firstNameValue} />
+            <ReadOnlyField label="Last Name" value={lastNameValue} />
           </div>
 
-          {/* Inline OTP Input (Primary Parent only) */}
-          {isPrimary &&
-            verification.isOtpSent &&
-            !verification.isEmailVerified && (
-              <div className="mt-2 flex items-stretch gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={verification.otpCode}
-                  onChange={(e) =>
-                    verification.setOtpCode(e.target.value.replace(/\D/g, ""))
-                  }
-                  placeholder="Enter 6-digit OTP"
-                  className={INPUT_CLASS}
-                />
-                <button
-                  type="button"
-                  onClick={verification.handleVerifyOtp}
-                  disabled={verification.isVerifyingOtp}
-                  className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
-                >
-                  {verification.isVerifyingOtp && (
-                    <Loader2
-                      className="w-3.5 h-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>Confirm OTP</span>
-                </button>
-              </div>
-            )}
+          <div className="flex flex-wrap items-center gap-2 text-xs text-stone-700 pt-0.5">
+            <span className="font-semibold">
+              Hindu School WhatsApp group consent:
+            </span>
+            <span className="font-bold text-stone-900">
+              {whatsappValue || "—"}
+            </span>
+          </div>
 
-          {/* Verification Status Message */}
           {isPrimary && verification.statusMessage?.text && (
             <p
               role={
                 verification.statusMessage.type === "error" ? "alert" : "status"
               }
-              className={`mt-1.5 text-xs font-medium ${
+              className={`text-xs font-medium ${
                 verification.statusMessage.type === "error"
                   ? "text-red-600"
                   : "text-emerald-700"
@@ -186,81 +410,152 @@ const ParentDetailsSection = ({
             </p>
           )}
         </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {/* Email (+ Shared Login Modal trigger for Primary Parent) */}
+            <div>
+              <label htmlFor={`reg-${prefix}-email`} className={LABEL_CLASS}>
+                Email {isPrimary && <span className="text-red-600">*</span>}
+              </label>
+              <div className="flex items-stretch gap-2">
+                <input
+                  id={`reg-${prefix}-email`}
+                  type="email"
+                  value={emailValue}
+                  disabled={isPrimary && verification.isLoadingDetails}
+                  onChange={(e) => {
+                    onChange(`${prefix}Email`, e.target.value);
+                    if (isPrimary && verification.statusMessage?.text) {
+                      verification.resetVerification();
+                    }
+                  }}
+                  placeholder="Enter Email"
+                  className={INPUT_CLASS}
+                />
 
-        {/* Phone Number */}
-        <div>
-          <label htmlFor={`reg-${prefix}-phone`} className={LABEL_CLASS}>
-            Phone number
-          </label>
-          <div className="flex rounded-lg border border-stone-300 bg-white overflow-hidden focus-within:border-[#900000] focus-within:ring-2 focus-within:ring-[#900000]/15">
-            <span className="inline-flex items-center px-3 bg-stone-50 border-r border-stone-200 text-xs font-semibold text-stone-700 shrink-0">
-              +1
-            </span>
-            <input
-              id={`reg-${prefix}-phone`}
-              type="tel"
-              value={phoneValue}
-              onChange={(e) => onChange(`${prefix}Phone`, e.target.value)}
-              placeholder="Enter Phone Number"
-              className="w-full px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none"
-            />
-          </div>
-        </div>
+                {isPrimary && (
+                  <button
+                    type="button"
+                    onClick={verification.handleOpenVerifyModal}
+                    disabled={verification.isLoadingDetails}
+                    className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg text-white text-xs font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer"
+                    style={{ backgroundColor: primaryColor }}
+                  >
+                    {verification.isLoadingDetails && (
+                      <Loader2
+                        className="w-3.5 h-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>Verify</span>
+                  </button>
+                )}
+              </div>
 
-        {/* First Name */}
-        <div>
-          <label htmlFor={`reg-${prefix}-first-name`} className={LABEL_CLASS}>
-            First Name
-          </label>
-          <input
-            id={`reg-${prefix}-first-name`}
-            type="text"
-            value={firstNameValue}
-            onChange={(e) => onChange(`${prefix}FirstName`, e.target.value)}
-            placeholder="Enter First Name"
-            className={INPUT_CLASS}
-          />
-        </div>
+              {/* Verification Status Message */}
+              {isPrimary && verification.statusMessage?.text && (
+                <p
+                  role={
+                    verification.statusMessage.type === "error"
+                      ? "alert"
+                      : "status"
+                  }
+                  className={`mt-1.5 text-xs font-medium ${
+                    verification.statusMessage.type === "error"
+                      ? "text-red-600"
+                      : "text-emerald-700"
+                  }`}
+                >
+                  {verification.statusMessage.text}
+                </p>
+              )}
+            </div>
 
-        {/* Last Name */}
-        <div>
-          <label htmlFor={`reg-${prefix}-last-name`} className={LABEL_CLASS}>
-            Last Name
-          </label>
-          <input
-            id={`reg-${prefix}-last-name`}
-            type="text"
-            value={lastNameValue}
-            onChange={(e) => onChange(`${prefix}LastName`, e.target.value)}
-            placeholder="Enter Last Name"
-            className={INPUT_CLASS}
-          />
-        </div>
-      </div>
+            {/* Phone Number */}
+            <div>
+              <label htmlFor={`reg-${prefix}-phone`} className={LABEL_CLASS}>
+                Phone number
+              </label>
+              <div className="flex rounded-lg border border-stone-300 bg-white overflow-hidden focus-within:border-[#900000] focus-within:ring-2 focus-within:ring-[#900000]/15">
+                <span className="inline-flex items-center px-3 bg-stone-50 border-r border-stone-200 text-xs font-semibold text-stone-700 shrink-0">
+                  +1
+                </span>
+                <input
+                  id={`reg-${prefix}-phone`}
+                  type="tel"
+                  value={phoneValue}
+                  onChange={(e) => onChange(`${prefix}Phone`, e.target.value)}
+                  placeholder="Enter Phone Number"
+                  className="w-full px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:outline-none"
+                />
+              </div>
+            </div>
 
-      {/* WhatsApp Consent */}
-      <div className="pt-0.5 flex flex-wrap items-center gap-x-5 gap-y-1.5">
-        <span className="text-xs font-semibold text-stone-800">
-          Consent to add my cell number to Hindu School WhatsApp group
-        </span>
-        <div className="flex items-center gap-4">
-          {["Yes", "No"].map((choice) => (
-            <label
-              key={choice}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-800 cursor-pointer"
-            >
+            {/* First Name */}
+            <div>
+              <label
+                htmlFor={`reg-${prefix}-first-name`}
+                className={LABEL_CLASS}
+              >
+                First Name
+              </label>
               <input
-                type="radio"
-                name={`${prefix}WhatsappConsent`}
-                checked={whatsappValue === choice}
-                onChange={() => onChange(`${prefix}WhatsappConsent`, choice)}
-                className="h-3.5 w-3.5 accent-[#900000] cursor-pointer"
+                id={`reg-${prefix}-first-name`}
+                type="text"
+                value={firstNameValue}
+                onChange={(e) => onChange(`${prefix}FirstName`, e.target.value)}
+                placeholder="Enter First Name"
+                className={INPUT_CLASS}
               />
-              <span>{choice}</span>
-            </label>
-          ))}
-        </div>
-      </div>
+            </div>
+
+            {/* Last Name */}
+            <div>
+              <label
+                htmlFor={`reg-${prefix}-last-name`}
+                className={LABEL_CLASS}
+              >
+                Last Name
+              </label>
+              <input
+                id={`reg-${prefix}-last-name`}
+                type="text"
+                value={lastNameValue}
+                onChange={(e) => onChange(`${prefix}LastName`, e.target.value)}
+                placeholder="Enter Last Name"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          {/* WhatsApp Consent */}
+          <div className="pt-0.5 flex flex-wrap items-center gap-x-5 gap-y-1.5">
+            <span className="text-xs font-semibold text-stone-800">
+              Consent to add my cell number to Hindu School WhatsApp group
+            </span>
+            <div className="flex items-center gap-4">
+              {["Yes", "No"].map((choice) => (
+                <label
+                  key={choice}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-800 cursor-pointer"
+                >
+                  <input
+                    type="radio"
+                    name={`${prefix}WhatsappConsent`}
+                    checked={whatsappValue === choice}
+                    onChange={() =>
+                      onChange(`${prefix}WhatsappConsent`, choice)
+                    }
+                    className="h-3.5 w-3.5 accent-[#900000] cursor-pointer"
+                  />
+                  <span>{choice}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </fieldset>
   );
 };
@@ -271,6 +566,7 @@ export const Step1StudentDetails = ({
   onNext,
   onCancel,
   verification,
+  isSubmitting = false
 }) => {
   const [validationError, setValidationError] = useState("");
   const [activeConsentType, setActiveConsentType] = useState(null); // "parent" | "volunteer" | null
@@ -299,6 +595,18 @@ export const Step1StudentDetails = ({
   };
 
   const handleAddStudent = () => {
+    const hasIncompleteStudent = students.some(
+      (s) => !String(s.firstName || "").trim() || !String(s.grade || "").trim(),
+    );
+
+    if (hasIncompleteStudent) {
+      setValidationError(
+        "Please fill in First Name and Current School Grade for the existing student row before adding another.",
+      );
+      return;
+    }
+
+    setValidationError("");
     onChange("students", [
       ...students,
       createEmptyStudent(students.length + 1),
@@ -306,7 +614,8 @@ export const Step1StudentDetails = ({
   };
 
   const handleRemoveStudent = (studentId) => {
-    if (students.length <= 1) return;
+    const target = students.find((s) => s.id === studentId);
+    if (!target || target.isExisting || students.length <= 1) return;
     onChange(
       "students",
       students.filter((student) => student.id !== studentId),
@@ -386,7 +695,6 @@ export const Step1StudentDetails = ({
       return;
     }
 
-    // Parent consent is mandatory; volunteer consent is optional
     if (!formData.parentConsentAgreed) {
       setValidationError(
         "Please read and accept the Parent / Guardian Consent to proceed.",
@@ -401,6 +709,21 @@ export const Step1StudentDetails = ({
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Autofill loading banner for logged-in parents */}
+        {verification.isLoadingDetails && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"
+          >
+            <Loader2
+              className="w-4 h-4 animate-spin shrink-0"
+              aria-hidden="true"
+            />
+            <span>Loading your saved parent & student details...</span>
+          </div>
+        )}
+
         {validationError && (
           <div
             role="alert"
@@ -413,75 +736,99 @@ export const Step1StudentDetails = ({
 
         {/* How did you hear about Hindu School? + Conditional Other + Primary Parent */}
         <div className="space-y-3">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-end">
-            <div>
-              <label htmlFor="reg-hear-about" className={LABEL_CLASS}>
-                How did you hear about Hindu School?{" "}
-                <span className="text-red-600">*</span>
-              </label>
-              <select
-                id="reg-hear-about"
-                value={formData.hearAbout || ""}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  onChange("hearAbout", value);
-                  if (value !== "Other") {
-                    onChange("hearAboutOther", "");
-                  }
-                }}
-                className={INPUT_CLASS}
-              >
-                <option value="">--select--</option>
-                {HEAR_ABOUT_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+          {verification.isEmailVerified ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <ReadOnlyField
+                label="How did you hear about Hindu School?"
+                value={
+                  formData.hearAbout === "Other" && formData.hearAboutOther
+                    ? `Other — ${formData.hearAboutOther}`
+                    : formData.hearAbout
+                }
+              />
+              <ReadOnlyField
+                label="Primary Parent"
+                value={formData.primaryParent}
+              />
             </div>
-
-            {formData.hearAbout === "Other" && (
-              <div>
-                <label htmlFor="reg-hear-about-other" className={LABEL_CLASS}>
-                  Other <span className="text-red-600">*</span>
-                </label>
-                <input
-                  id="reg-hear-about-other"
-                  type="text"
-                  value={formData.hearAboutOther || ""}
-                  onChange={(e) => onChange("hearAboutOther", e.target.value)}
-                  placeholder="Other"
-                  className={INPUT_CLASS}
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-            <span className="text-xs font-semibold text-stone-700">
-              Is Primary Parent <span className="text-red-600">*</span>
-            </span>
-            <div className="flex items-center gap-5">
-              {["Mother", "Father"].map((parentRole) => (
-                <label
-                  key={parentRole}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-800 cursor-pointer"
-                >
-                  <input
-                    type="radio"
-                    name="primaryParent"
-                    checked={formData.primaryParent === parentRole}
-                    onChange={() => {
-                      onChange("primaryParent", parentRole);
-                      verification.resetVerification();
+          ) : (
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-end">
+                <div>
+                  <label htmlFor="reg-hear-about" className={LABEL_CLASS}>
+                    How did you hear about Hindu School?{" "}
+                    <span className="text-red-600">*</span>
+                  </label>
+                  <select
+                    id="reg-hear-about"
+                    value={formData.hearAbout || ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      onChange("hearAbout", value);
+                      if (value !== "Other") {
+                        onChange("hearAboutOther", "");
+                      }
                     }}
-                    className="h-4 w-4 accent-[#900000] cursor-pointer"
-                  />
-                  <span>{parentRole}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+                    className={INPUT_CLASS}
+                  >
+                    <option value="">--select--</option>
+                    {HEAR_ABOUT_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {formData.hearAbout === "Other" && (
+                  <div>
+                    <label
+                      htmlFor="reg-hear-about-other"
+                      className={LABEL_CLASS}
+                    >
+                      Other <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="reg-hear-about-other"
+                      type="text"
+                      value={formData.hearAboutOther || ""}
+                      onChange={(e) =>
+                        onChange("hearAboutOther", e.target.value)
+                      }
+                      placeholder="Other"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                <span className="text-xs font-semibold text-stone-700">
+                  Is Primary Parent <span className="text-red-600">*</span>
+                </span>
+                <div className="flex items-center gap-5">
+                  {["Mother", "Father"].map((parentRole) => (
+                    <label
+                      key={parentRole}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-800 cursor-pointer"
+                    >
+                      <input
+                        type="radio"
+                        name="primaryParent"
+                        checked={formData.primaryParent === parentRole}
+                        onChange={() => {
+                          onChange("primaryParent", parentRole);
+                          verification.resetVerification();
+                        }}
+                        className="h-4 w-4 accent-[#900000] cursor-pointer"
+                      />
+                      <span>{parentRole}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Mother & Father Sections (Selected Primary Parent always renders on TOP) */}
@@ -504,101 +851,143 @@ export const Step1StudentDetails = ({
           </legend>
 
           <div className="space-y-3">
-            {students.map((student, idx) => (
-              <div
-                key={student.id}
-                className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
-              >
-                <div className="md:col-span-4">
-                  <label
-                    htmlFor={`reg-student-${idx}-first`}
-                    className={LABEL_CLASS}
-                  >
-                    Student-{idx + 1} First Name{" "}
-                    <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id={`reg-student-${idx}-first`}
-                    type="text"
-                    value={student.firstName}
-                    onChange={(e) =>
-                      handleStudentChange(
-                        student.id,
-                        "firstName",
-                        e.target.value,
-                      )
-                    }
-                    placeholder="Enter first name"
-                    className={INPUT_CLASS}
-                  />
-                </div>
+            {students.map((student, idx) => {
+              const isLocked = Boolean(student.isExisting);
+              const canRemove = !isLocked && students.length > 1;
 
-                <div className="md:col-span-4">
-                  <label
-                    htmlFor={`reg-student-${idx}-last`}
-                    className={LABEL_CLASS}
+              if (isLocked) {
+                return (
+                  <div
+                    key={student.id}
+                    className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center rounded-md bg-stone-50 border border-stone-200/80 px-3 py-2"
                   >
-                    Student-{idx + 1} Last Name
-                  </label>
-                  <input
-                    id={`reg-student-${idx}-last`}
-                    type="text"
-                    value={student.lastName}
-                    onChange={(e) =>
-                      handleStudentChange(
-                        student.id,
-                        "lastName",
-                        e.target.value,
-                      )
-                    }
-                    placeholder="Enter last name"
-                    className={INPUT_CLASS}
-                  />
-                </div>
-
-                <div
-                  className={
-                    students.length > 1 ? "md:col-span-3" : "md:col-span-4"
-                  }
-                >
-                  <label
-                    htmlFor={`reg-student-${idx}-grade`}
-                    className={LABEL_CLASS}
-                  >
-                    Student-{idx + 1} Current School Grade{" "}
-                    <span className="text-red-600">*</span>
-                  </label>
-                  <select
-                    id={`reg-student-${idx}-grade`}
-                    value={student.grade}
-                    onChange={(e) =>
-                      handleStudentChange(student.id, "grade", e.target.value)
-                    }
-                    className={INPUT_CLASS}
-                  >
-                    <option value="">Select Grade</option>
-                    {GRADE_OPTIONS.map((grade) => (
-                      <option key={grade} value={grade}>
-                        {grade}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {students.length > 1 && (
-                  <div className="md:col-span-1 flex md:justify-end">
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveStudent(student.id)}
-                      aria-label={`Remove Student-${idx + 1}`}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    <div>
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                        Student-{idx + 1} First Name
+                      </span>
+                      <p className="text-sm font-medium text-stone-900">
+                        {student.firstName || "—"}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                        Last Name
+                      </span>
+                      <p className="text-sm font-medium text-stone-900">
+                        {student.lastName || "—"}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                          Current School Grade
+                        </span>
+                        <p className="text-sm font-medium text-stone-900">
+                          {student.grade || "—"}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-700">
+                        Saved
+                      </span>
+                    </div>
                   </div>
-                )}
-              </div>
-            ))}
+                );
+              }
+
+              return (
+                <div
+                  key={student.id}
+                  className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+                >
+                  <div className="md:col-span-4">
+                    <label
+                      htmlFor={`reg-student-${idx}-first`}
+                      className={LABEL_CLASS}
+                    >
+                      Student-{idx + 1} First Name{" "}
+                      <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id={`reg-student-${idx}-first`}
+                      type="text"
+                      value={student.firstName}
+                      onChange={(e) =>
+                        handleStudentChange(
+                          student.id,
+                          "firstName",
+                          e.target.value,
+                        )
+                      }
+                      placeholder="Enter first name"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div className="md:col-span-4">
+                    <label
+                      htmlFor={`reg-student-${idx}-last`}
+                      className={LABEL_CLASS}
+                    >
+                      Student-{idx + 1} Last Name
+                    </label>
+                    <input
+                      id={`reg-student-${idx}-last`}
+                      type="text"
+                      value={student.lastName}
+                      onChange={(e) =>
+                        handleStudentChange(
+                          student.id,
+                          "lastName",
+                          e.target.value,
+                        )
+                      }
+                      placeholder="Enter last name"
+                      className={INPUT_CLASS}
+                    />
+                  </div>
+
+                  <div
+                    className={canRemove ? "md:col-span-3" : "md:col-span-4"}
+                  >
+                    <label
+                      htmlFor={`reg-student-${idx}-grade`}
+                      className={LABEL_CLASS}
+                    >
+                      Student-{idx + 1} Current School Grade{" "}
+                      <span className="text-red-600">*</span>
+                    </label>
+                    <select
+                      id={`reg-student-${idx}-grade`}
+                      value={student.grade}
+                      onChange={(e) =>
+                        handleStudentChange(student.id, "grade", e.target.value)
+                      }
+                      className={INPUT_CLASS}
+                    >
+                      <option value="">Select Grade</option>
+                      {GRADE_OPTIONS.map((grade) => (
+                        <option key={grade} value={grade}>
+                          {grade}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {canRemove && (
+                    <div className="md:col-span-1 flex md:justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveStudent(student.id)}
+                        aria-label={`Remove Student-${idx + 1}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <div className="flex justify-end">
@@ -652,13 +1041,10 @@ export const Step1StudentDetails = ({
               <label htmlFor="reg-consent-date" className={LABEL_CLASS}>
                 Consent Signed Date <span className="text-red-600">*</span>
               </label>
-              <input
-                id="reg-consent-date"
-                type="text"
+              <ConsentDatePicker
                 value={formData.consentSignedDate || ""}
-                onChange={(e) => onChange("consentSignedDate", e.target.value)}
-                placeholder="MM/DD/YYYY"
-                className={INPUT_CLASS}
+                onChange={(dateStr) => onChange("consentSignedDate", dateStr)}
+                primaryColor={primaryColor}
               />
             </div>
           </div>
@@ -706,10 +1092,17 @@ export const Step1StudentDetails = ({
 
           <button
             type="submit"
-            className="px-7 py-2 rounded-lg text-white text-xs font-semibold hover:opacity-90 cursor-pointer"
+            disabled={isSubmitting}
+            className="inline-flex items-center justify-center gap-2 px-7 py-2 rounded-lg text-white text-xs font-semibold hover:opacity-90 disabled:opacity-60 cursor-pointer"
             style={{ backgroundColor: primaryColor }}
           >
-            Next
+            {isSubmitting && (
+              <Loader2
+                className="w-3.5 h-3.5 animate-spin"
+                aria-hidden="true"
+              />
+            )}
+            <span>{isSubmitting ? "Saving..." : "Next"}</span>
           </button>
         </div>
       </form>
@@ -720,6 +1113,23 @@ export const Step1StudentDetails = ({
         policy={activePolicy}
         onAccept={handleAcceptPolicy}
         onCancel={() => setActiveConsentType(null)}
+      />
+
+      {/* Shared Parent Login Modal (single source of truth for OTP verification) */}
+      <ParentLoginModal
+        isOpen={verification.isLoginModalOpen}
+        onClose={() => verification.setIsLoginModalOpen(false)}
+        onSuccess={verification.handleLoginSuccess}
+        initialEmail={
+          formData.primaryParent === "Father"
+            ? formData.fatherEmail || ""
+            : formData.motherEmail || ""
+        }
+        initialMethod="email"
+        autoSendOtp
+        onRegisterClick={() => {
+          verification.setIsLoginModalOpen(false);
+        }}
       />
     </>
   );
