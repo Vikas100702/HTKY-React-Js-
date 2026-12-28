@@ -25,13 +25,13 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: {
         '/api-pre': {
-          target: env.VITE_API_PRE_BASE_URL || 'https://aspgenpre.vaaptech.com:9000',
+          target: env.VITE_API_PRE_BASE_URL,
           changeOrigin: true,
           secure: false,
           rewrite: (path) => path.replace(/^\/api-pre/, '/api'),
         },
         '/api': {
-          target: env.VITE_API_BASE_URL || 'https://aspgen.vaaptech.com:9000',
+          target: env.VITE_API_BASE_URL,
           changeOrigin: true,
           secure: false,
         },
