@@ -1,11 +1,11 @@
-import { PRE_BASE_URL } from "@/constants/apiConstants";
+import { BASE_URL, PRE_BASE_URL } from "@/constants/apiConstants";
 import { logWarn } from "@/utils/logger";
 
 /**
  * Resolves a relative or absolute asset/media URL against a base URL.
  * Strips duplicate slashes safely and returns an empty string when empty.
  */
-export const resolveAssetUrl = (rawUrl, baseUrl = PRE_BASE_URL) => {
+export const resolveAssetUrl = (rawUrl, baseUrl = BASE_URL) => {
     const trimmed = typeof rawUrl === "string" ? rawUrl.trim() : "";
     if (!trimmed) {
         return "";
