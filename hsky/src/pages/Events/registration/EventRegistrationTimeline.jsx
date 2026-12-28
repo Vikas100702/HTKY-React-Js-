@@ -2,13 +2,13 @@
  * @file hsky/src/pages/Events/registration/EventRegistrationTimeline.jsx
  * @description 3-Step Event Registration modal orchestrator for HSKY.
  * Wires Step 3 ("Submit") to the reusable HSKY payment pipeline:
- * 1. `addTempCart` (`ENDPOINTS.ADD_SERVICE_CART_TEMP`, no `InvNumber` required).
- * 2. `<CommonPaymentModal />` (MPI / BridgePay card charge -> returns `batchNo` & `transactionId`).
- * 3. `api/school/registerStudentClass` (uses payment's `batchNo` as `mpiInvNumber`,
+ * 1. `addTempCart` (`ENDPOINTS.ADD_SERVICE_CART_TEMP` with `invoiceNum` + `AbortSignal`).
+ * 2. `<CommonPaymentModal />` (reusable MPI / BridgePay -> `mpiCardPaymentTest/Live` -> `addServiceCart`).
+ * 3. `api/school/registerStudentClass` (uses returned `batchNo`/`invoiceNo` as `mpiInvNumber`,
  *    1st checked student = `isSibling: "NO"`, subsequent = `isSibling: "YES"`).
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, Check, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
@@ -21,6 +21,7 @@ import { logError } from "@/utils/logger";
 import { useStep1Verification } from "@/hooks/queries/Events/useStep1Verification";
 import { useGetSchoolEvents } from "@/hooks/queries/Events/useGetSchoolEvents";
 import { useCommonPayment } from "@/hooks/queries/Payment/useCommonPayment";
+import { studentRegistration } from "@/hooks/queries/Events/eventRegistrationApi";
 import { encodeBase64 } from "@/utils/base64";
 import {
   getFormattedCartTimestamp,
@@ -30,7 +31,6 @@ import { CommonPaymentModal } from "@/components/payment/CommonPaymentModal";
 import { Step1StudentDetails } from "./components/Step1StudentDetails";
 import { Step2ChooseEvents } from "./components/Step2ChooseEvents";
 import { Step3ReviewConfirm } from "./components/Step3ReviewConfirm";
-import { registerStudentsStep1 } from "@/hooks/queries/Events/eventRegistrationApi";
 
 const TIMELINE_STEPS = [
   { number: 1, title: "Student Details" },
@@ -51,6 +51,9 @@ const createInitialFormState = () => ({
   hearAbout: "",
   hearAboutOther: "",
   primaryParent: "Mother",
+  parentDevoteeId: "",
+  motherDevoteeId: "",
+  fatherDevoteeId: "",
   motherEmail: "",
   motherPhone: "",
   motherFirstName: "",
@@ -128,7 +131,10 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
   const authUserId = useAuthStore((state) => state.userId);
   const { data: schoolEvents = [] } = useGetSchoolEvents();
   const { addTempCart } = useCommonPayment();
+
   const [isStep1Submitting, setIsStep1Submitting] = useState(false);
+  const step1AbortRef = useRef(null);
+  const step3AbortRef = useRef(null);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState(() => createInitialFormState());
@@ -137,6 +143,11 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [submitError, setSubmitError] = useState("");
+
+  // Reusable payment context passed into <CommonPaymentModal />
+  const [activeInvoiceNumber, setActiveInvoiceNumber] = useState("");
+  const [pendingCartItems, setPendingCartItems] = useState([]);
+  const [pendingEventDetail, setPendingEventDetail] = useState({});
 
   const primaryColor = APP_COLORS?.primary || "#900000";
   const secondaryColor = APP_COLORS?.secondary || "#F59E0B";
@@ -223,98 +234,66 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
     };
   }, [onClose, isPaymentModalOpen, isFinalizing]);
 
- const handleStep1Next = async () => {
+  // AbortController cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (step1AbortRef.current) {
+        step1AbortRef.current.abort();
+        step1AbortRef.current = null;
+      }
+      if (step3AbortRef.current) {
+        step3AbortRef.current.abort();
+        step3AbortRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleStep1Next = async () => {
     setSubmitError("");
     setIsStep1Submitting(true);
 
+    if (step1AbortRef.current) {
+      step1AbortRef.current.abort();
+    }
+    step1AbortRef.current = new AbortController();
+
     try {
-      const { cartCreDate, cartCreTime } = getFormattedCartTimestamp();
-      const students = Array.isArray(formData.students)
-        ? formData.students
-        : [];
+      const loggedInDevoteeId = String(
+        formData.parentDevoteeId ||
+          authUser?._id ||
+          authUser?.parentId ||
+          authUserId ||
+          "",
+      ).trim();
 
-      const studentDetails = students.map((student) => {
-        const firstName = String(student.firstName || "").trim();
-        const lastName = String(student.lastName || "").trim();
-        const refDataName = `${firstName} ${lastName}`.trim();
-
-        return {
-          refDataName,
-          firstName,
-          lastName,
-          stuId: student.isExisting ? String(student.id || "") : "",
-          grade: String(student.grade || "").trim(),
-          gender: student.gender ?? null,
-        };
+      const result = await studentRegistration({
+        formData,
+        loggedInDevoteeId,
+        authUser,
+        signal: step1AbortRef.current.signal,
       });
-
-      const payload = {
-        hear_about: String(formData.hearAbout || "").trim(),
-        hearAboutOther: String(formData.hearAboutOther || "").trim(),
-        asAVolunteer: formData.volunteerConsent ? "YES" : "NO",
-        asAParent: formData.parentConsentAgreed ? "YES" : "NO",
-        fatherFirstName: String(formData.fatherFirstName || "").trim(),
-        fatherLastName: String(formData.fatherLastName || "").trim(),
-        fatherEmail: String(formData.fatherEmail || "").trim(),
-        fatherPhone: String(formData.fatherPhone || "").trim(),
-        fatherDevoteeId: String(
-          authUser?.fatherDevoteeId ||
-            (formData.primaryParent === "Father"
-              ? authUser?.parentDevoteeId || ""
-              : "")
-        ).trim(),
-        fatherCountryCode: "+1",
-        fatherAllowWhatsAppGroup:
-          String(formData.fatherWhatsappConsent || "").toUpperCase() === "YES"
-            ? "YES"
-            : "NO",
-        motherFirstName: String(formData.motherFirstName || "").trim(),
-        motherLastName: String(formData.motherLastName || "").trim(),
-        motherCountryCode: "+1",
-        motherEmail: String(formData.motherEmail || "").trim(),
-        motherPhone: String(formData.motherPhone || "").trim(),
-        motherDevoteeId: String(
-          authUser?.motherDevoteeId ||
-            (formData.primaryParent === "Mother"
-              ? authUser?.parentDevoteeId || ""
-              : "")
-        ).trim(),
-        motherAllowWhatsAppGroup:
-          String(formData.motherWhatsappConsent || "").toUpperCase() === "YES"
-            ? "YES"
-            : "NO",
-        studentDetails,
-        consentDisclaimerSignature: {
-          consentFirstName: String(formData.consentFirstName || "").trim(),
-          consentLastName: String(formData.consentLastName || "").trim(),
-          consentSignedDate: String(formData.consentSignedDate || "").trim(),
-        },
-        clientId: ENV_CONFIG.CLIENT_ID,
-        productId: ENV_CONFIG.PRODUCT_ID,
-        cartCreDate,
-        cartCreTime,
-        NoOfBooks: "0",
-        source: "WEBSITE",
-        primary: String(formData.primaryParent || "Mother").toUpperCase(),
-      };
-
-      const result = await registerStudentsStep1({ payload });
 
       if (!result.ok) {
         setSubmitError(
-          result.message || "Unable to save student registration details."
+          result.message || "Unable to save student registration details.",
         );
         return;
       }
 
       setCurrentStep(2);
     } catch (error) {
+      if (error?.isCanceled) return;
       setSubmitError(
-        error?.message || "Unable to save student registration details."
+        error?.message || "Unable to save student registration details.",
       );
     } finally {
       setIsStep1Submitting(false);
     }
+  };
+
+  const handleNext = () => {
+    setSubmitError("");
+    setCurrentStep((prev) => Math.min(prev + 1, 3));
   };
 
   const handleBack = () => {
@@ -324,11 +303,12 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
 
   /**
    * Executes final registration via `api/school/registerStudentClass`
-   * using the `batchNo` returned from the MPI payment response as `mpiInvNumber`.
+   * after `CommonPaymentModal` completes `mpiCardPaymentTest/Live` -> `addServiceCart`.
    */
   const executeRegisterStudentClass = useCallback(
     async ({
       batchNo = "",
+      invoiceNo = "",
       transactionId = "",
       paymentSource = "MPI_CARD_NOT_PRESENT",
       cartCreDate,
@@ -337,9 +317,17 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
       setIsFinalizing(true);
       setSubmitError("");
 
+      if (step3AbortRef.current) {
+        step3AbortRef.current.abort();
+      }
+      step3AbortRef.current = new AbortController();
+
       const fallbackTs = getFormattedCartTimestamp();
       const finalDate = cartCreDate || fallbackTs.cartCreDate;
       const finalTime = cartCreTime || fallbackTs.cartCreTime;
+      const resolvedReceiptNo = String(
+        batchNo || invoiceNo || activeInvoiceNumber || "",
+      ).trim();
 
       const { memberId, memberName, prsnEmail, prsnPhone } = resolveParentAuth(
         authUser,
@@ -392,7 +380,7 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
         chequeAmount: "",
         chequeDate: "",
         tenderAmount: "0",
-        mpiInvNumber: String(batchNo || ""),
+        mpiInvNumber: resolvedReceiptNo,
         totalAmount: Number(computedTotal || 0),
         acharyasanbhavana: 0,
         generaldonations: 0,
@@ -445,12 +433,13 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
       try {
         await apiClient.post(ENDPOINTS.REGISTER_STUDENT_CLASS, payload, {
           pre: true,
+          signal: step3AbortRef.current.signal,
         });
 
         queryClient.invalidateQueries({ queryKey: ["hsky", "eventBookings"] });
 
         setReceiptInfo({
-          batchNo: String(batchNo || ""),
+          batchNo: resolvedReceiptNo,
           transactionId: String(transactionId || ""),
           totalAmount: Number(computedTotal || 0),
           studentCount: selectedStudents.length,
@@ -458,9 +447,10 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
         setIsPaymentModalOpen(false);
         setIsSubmitted(true);
       } catch (error) {
+        if (error?.isCanceled) return;
         logError("HSKY_REGISTER_STUDENT_CLASS_FAILED", error, {
           sessionId: resolvedEvent?.id,
-          batchNo,
+          batchNo: resolvedReceiptNo,
         });
         setSubmitError(
           error?.message ||
@@ -473,6 +463,7 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
     [
       authUser,
       authUserId,
+      activeInvoiceNumber,
       selectedStudents,
       resolvedEvent,
       computedTotal,
@@ -488,7 +479,8 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
   /**
    * Step 3 Submit Handler:
    * - Free event (`computedTotal === 0`): registers directly.
-   * - Paid event (`computedTotal > 0`): calls `addTempCart` -> opens `<CommonPaymentModal />`.
+   * - Paid event (`computedTotal > 0`): calls `addTempCart` with `invoiceNum` + `signal`,
+   *   then opens the reusable `<CommonPaymentModal />`.
    */
   const handleConfirm = async () => {
     setSubmitError("");
@@ -507,9 +499,15 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
       return;
     }
 
+    if (step3AbortRef.current) {
+      step3AbortRef.current.abort();
+    }
+    step3AbortRef.current = new AbortController();
+
     try {
       setIsFinalizing(true);
       const { cartCreDate, cartCreTime } = getFormattedCartTimestamp();
+      const invoiceNumber = String(Date.now());
 
       const cardData = selectedStudents.map((row) => ({
         _id: String(resolvedEvent?.id || ""),
@@ -539,13 +537,17 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
         studentName: row.fullName,
       }));
 
+      const eventDetail = {
+        sessionId: String(resolvedEvent?.id || ""),
+        sessionName: String(resolvedEvent?.title || ""),
+      };
+
       const tempCartResponse = await addTempCart({
+        invoiceNum: invoiceNumber,
         totalAmount: computedTotal,
         cardData,
-        eventDetail: {
-          sessionId: String(resolvedEvent?.id || ""),
-          sessionName: String(resolvedEvent?.title || ""),
-        },
+        eventDetail,
+        signal: step3AbortRef.current.signal,
       });
 
       if (
@@ -560,8 +562,12 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
         return;
       }
 
+      setActiveInvoiceNumber(invoiceNumber);
+      setPendingCartItems(cardData);
+      setPendingEventDetail(eventDetail);
       setIsPaymentModalOpen(true);
     } catch (error) {
+      if (error?.isCanceled) return;
       setSubmitError(
         error?.message || "Unable to initiate registration. Please try again.",
       );
@@ -763,7 +769,7 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
                 eventItem={resolvedEvent}
                 formData={formData}
                 onChange={handleFieldChange}
-                onNext={handleStep1Next}
+                onNext={handleNext}
                 onBack={handleBack}
               />
             ) : (
@@ -783,6 +789,9 @@ const EventRegistrationTimelineContent = ({ eventItem, onClose }) => {
         isOpen={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
         amount={computedTotal}
+        invoiceNumber={activeInvoiceNumber}
+        cartItems={pendingCartItems}
+        eventDetail={pendingEventDetail}
         title="Event Registration Payment"
         subtitle={resolvedEvent?.title || eventItem.title}
         forceTestMode={import.meta.env.DEV}
