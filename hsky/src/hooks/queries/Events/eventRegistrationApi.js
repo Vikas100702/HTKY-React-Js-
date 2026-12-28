@@ -133,3 +133,75 @@ export const parentLoginWeb = async ({ email, signal }) => {
         throw error;
     }
 };
+
+export const getParentDetails = async ({
+    parentId,
+    // currentSessionId = "",
+    signal,
+}) => {
+    try {
+        const cleanParentId = String(parentId || "").trim();
+        if (!cleanParentId) {
+            return { found: false, record: null, raw: null };
+        }
+
+        const payload = buildComponentConfigPayload({
+            moduleName: "Contacts",
+            dataJson: {
+                _id: cleanParentId,
+                // currentSessionId: String(currentSessionId || "").trim(),
+            },
+        });
+
+        const response = await apiClient.post(
+            ENDPOINTS.GET_PARENT_DETAILS,
+            payload,
+            { pre: true, signal }
+        );
+
+        const statusCode = String(response?.statusCode ?? "").trim();
+        const list = Array.isArray(response?.data) ? response.data : [];
+        const record = statusCode === "1" && list.length > 0 ? list[0] : null;
+
+        return {
+            found: Boolean(record),
+            record,
+            raw: response,
+        };
+    } catch (error) {
+        if (error?.isCanceled) throw error;
+        logError("HSKY_EVENT_GET_PARENT_DETAILS_FAILED", error, { parentId });
+        throw error;
+    }
+};
+
+export const registerStudentsStep1 = async ({ payload, signal }) => {
+    try {
+        const response = await apiClient.post(
+            ENDPOINTS.STUDENT_REGISTRATION,
+            payload,
+            { pre: true, signal }
+        );
+
+        const statusCode = Number(
+            response?.statusCode ?? response?.data?.statusCode ?? 0
+        );
+        const message = String(
+            response?.message || response?.data?.msg || "Student registration saved."
+        ).trim();
+        const record =
+            response?.data?.data || response?.data || null;
+
+        return {
+            ok: statusCode === 1,
+            statusCode,
+            message,
+            record,
+            raw: response,
+        };
+    } catch (error) {
+        if (error?.isCanceled) throw error;
+        logError("HSKY_STEP1_STUDENT_REGISTRATION_FAILED", error);
+        throw error;
+    }
+};
