@@ -18,6 +18,13 @@ const EVENTS_QUERY_META = Object.freeze({
     next: 1024,
 });
 
+/**
+ * Parses backend date strings including `MM/DD/YYYY` and ordinal formats
+ * like `"September 27th 2026"` into a local midnight `Date` object.
+ *
+ * @param {string} rawDate
+ * @returns {Date|null}
+ */
 const parseEventDate = (rawDate) => {
     const cleaned = cleanDisplayText(rawDate);
     if (!cleaned) {
@@ -45,7 +52,9 @@ const parseEventDate = (rawDate) => {
         }
     }
 
-    const fallback = new Date(cleaned);
+    // Strip English ordinal suffixes ("27th" -> "27", "1st" -> "1") before parsing
+    const withoutOrdinals = cleaned.replace(/\b(\d+)(st|nd|rd|th)\b/gi, "$1");
+    const fallback = new Date(withoutOrdinals);
     if (Number.isNaN(fallback.getTime())) {
         return null;
     }
@@ -124,6 +133,7 @@ export const adaptSchoolEventsData = (rawResponse) => {
 
         const normalized = activeUpcoming.map((item, idx) => {
             const parsedStart = parseEventDate(item.sessionStartDate);
+            const parsedLateDate = parseEventDate(item.lateDate);
             const primaryTitle =
                 cleanDisplayText(item.refDataName) ||
                 cleanDisplayText(item.sessionTitle) ||
@@ -143,7 +153,17 @@ export const adaptSchoolEventsData = (rawResponse) => {
             const lateStudentFeeAmount = parseFeeAmount(item.lateFeeStudent);
             const lateSiblingFeeAmount = parseFeeAmount(item.lateFeeSibling);
 
-            const isFreeEvent = studentFeeAmount === 0 && siblingFeeAmount === 0;
+            const isLateFeeActive = Boolean(
+                parsedLateDate &&
+                todayMidnight > parsedLateDate &&
+                (lateStudentFeeAmount > 0 || lateSiblingFeeAmount > 0)
+            );
+
+            const isFreeEvent =
+                studentFeeAmount === 0 &&
+                siblingFeeAmount === 0 &&
+                lateStudentFeeAmount === 0 &&
+                lateSiblingFeeAmount === 0;
             const lateDateLabel = cleanDisplayText(item.lateDate);
 
             return Object.freeze({
@@ -164,11 +184,14 @@ export const adaptSchoolEventsData = (rawResponse) => {
                 endDateRaw: cleanDisplayText(item.sessionEndDate),
                 sortTimestamp: parsedStart ? parsedStart.getTime() : Number.MAX_SAFE_INTEGER,
                 isFreeEvent,
+                isLateFeeActive,
                 studentFeeAmount,
                 studentFeeLabel: formatUsdAmount(studentFeeAmount),
                 siblingFeeAmount,
                 siblingFeeLabel: formatUsdAmount(siblingFeeAmount),
+                lateStudentFeeAmount,
                 lateStudentFeeLabel: formatUsdAmount(lateStudentFeeAmount),
+                lateSiblingFeeAmount,
                 lateSiblingFeeLabel: formatUsdAmount(lateSiblingFeeAmount),
                 lateDateLabel,
             });
