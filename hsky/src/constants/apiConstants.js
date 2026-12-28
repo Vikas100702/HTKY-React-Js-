@@ -1,4 +1,4 @@
-import { ENV_CONFIG } from "@shared/config/envConfig";
+import { ENV_CONFIG, MPI_PAYMENT_CONFIG } from "@shared/config/envConfig";
 
 export const BASE_URL = ENV_CONFIG.BASE_URL;
 export const PRE_BASE_URL = ENV_CONFIG.PRE_BASE_URL;
@@ -8,12 +8,27 @@ export const NETWORK_TIMEOUTS = Object.freeze({
     UPLOAD_MS: 30000,
 });
 
+export const MPI_GATEWAY_CONFIG = Object.freeze({
+    LIVE_SCRIPT: MPI_PAYMENT_CONFIG.LIVE_SCRIPT,
+    TEST_SCRIPT: MPI_PAYMENT_CONFIG.TEST_SCRIPT,
+    DEFAULT_TEST_TOKEN: MPI_PAYMENT_CONFIG.DEFAULT_TEST_TOKEN,
+});
+
 export const ENDPOINTS = Object.freeze({
     FILTER_API: "/api/appgen/filterAPI",
     SEND_MEMBER_AUTH_CODE: "/api/auth/sendMemberAuthCode",
     VERIFY_MEMBER_CODE: "/api/auth/verifyMemberCode",
     CHECK_DEVOTEE_EXIST_WEB: "/api/customerDetails/checkDevoteExistWeb",
+    GET_PARENT_DETAILS: "/api/school/getParentDetails",
     PARENT_LOGIN_WEB: "/api/school/parentLoginWeb",
+    STUDENT_REGISTRATION: "/api/school/studentRegistration",
+
+    // Shared Payment & School Registration Endpoints
+    CLIENT_SETTINGS: "/api/appSettings/setting",
+    ADD_SERVICE_CART_TEMP: "/api/bookingService/addServiceCartTemp",
+    MPI_CARD_PAYMENT_TEST: "/api/mpi/mpiCardPaymentTest",
+    MPI_CARD_PAYMENT_LIVE: "/api/mpi/mpiCardPayment",
+    REGISTER_STUDENT_CLASS: "/api/school/registerStudentClass",
 });
 
 export const QUERY_KEYS = Object.freeze({
@@ -26,4 +41,5 @@ export const QUERY_KEYS = Object.freeze({
     CLASSES: Object.freeze(["hsky", "classes"]),
     GALLERY: Object.freeze(["hsky", "gallery"]),
     CONSENT_POLICIES: Object.freeze(["hsky", "consentPolicies"]),
+    PAYMENT_GATEWAY: Object.freeze(["hsky", "paymentGateway"]),
 });
