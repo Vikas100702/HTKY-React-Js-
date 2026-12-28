@@ -5,8 +5,8 @@
  *
  * Responsibilities:
  * 1. Resolves gateway status & preloads BridgePay `tokenPay.js` via `useHskyPaymentGateway`.
- * 2. Mounts hosted `#card` iframe, validates 5-digit US ZIP & optional reCAPTCHA v2.
- * 3. Tokenizes card with single-flight callback guard to drop stale `window.message` events.
+ * 2. Mounts hosted `#hsky-card` iframe, validates 5-digit US ZIP & optional reCAPTCHA v2.
+ * 3. Tokenizes card with single-flight callback guard + 20s timeout safety net.
  * 4. Charges via `useCommonPayment().processMpiPayment` (TEST or LIVE).
  * 5. Fires `onPaymentSuccess({ batchNo, transactionId, paymentSource, cartCreDate, cartCreTime, rawResponse })`
  *    so the caller can execute its own final API (e.g., `api/school/registerStudentClass`).
@@ -54,6 +54,8 @@ const BRIDGEPAY_HOSTED_STYLES = `
   .invalid-class { color: #b91c1c; }
 `;
 
+const TOKENIZATION_TIMEOUT_MS = 20000;
+
 /**
  * Reusable MPI / BridgePay card payment modal.
  */
@@ -61,6 +63,7 @@ export const CommonPaymentModal = ({
   isOpen,
   onClose,
   amount = 0,
+  invoiceNumber = "",
   title = "Secure Card Payment",
   subtitle = "",
   forceTestMode = true,
@@ -99,6 +102,7 @@ export const CommonPaymentModal = ({
   const tokenpayInstanceRef = useRef(null);
   const isModalActiveRef = useRef(false);
   const activeSubmissionIdRef = useRef(0);
+  const tokenizationTimeoutRef = useRef(null);
   const recaptchaContainerRef = useRef(null);
   const recaptchaWidgetIdRef = useRef(null);
   const latestContextRef = useRef({});
@@ -109,12 +113,20 @@ export const CommonPaymentModal = ({
   useEffect(() => {
     latestContextRef.current = {
       amount,
+      invoiceNumber,
       cardholderName,
       zipcode,
       gatewayMode,
       requireCaptcha,
     };
   });
+
+  const clearTokenizationTimeout = useCallback(() => {
+    if (tokenizationTimeoutRef.current) {
+      clearTimeout(tokenizationTimeoutRef.current);
+      tokenizationTimeoutRef.current = null;
+    }
+  }, []);
 
   const resetCaptchaWidget = useCallback(() => {
     setCaptchaToken("");
@@ -134,23 +146,36 @@ export const CommonPaymentModal = ({
   const handleSafeClose = useCallback(() => {
     isModalActiveRef.current = false;
     activeSubmissionIdRef.current += 1;
+    clearTokenizationTimeout();
     setIsTokenizing(false);
     setModalError("");
     setFieldErrors({});
     setCaptchaToken("");
     setCaptchaError("");
     onClose?.();
-  }, [onClose]);
+  }, [onClose, clearTokenizationTimeout]);
 
-  // Track active modal lifecycle & Escape dismissal
+  // 1. Track active modal lifecycle ONLY on open/close (NOT on isBusy!)
   useEffect(() => {
     if (!isOpen) {
       isModalActiveRef.current = false;
       activeSubmissionIdRef.current += 1;
+      clearTokenizationTimeout();
       return undefined;
     }
 
     isModalActiveRef.current = true;
+
+    return () => {
+      isModalActiveRef.current = false;
+      activeSubmissionIdRef.current += 1;
+      clearTokenizationTimeout();
+    };
+  }, [isOpen, clearTokenizationTimeout]);
+
+  // 2. Escape key dismissal (safe to depend on isBusy)
+  useEffect(() => {
+    if (!isOpen) return undefined;
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape" && !isBusy) {
@@ -160,8 +185,6 @@ export const CommonPaymentModal = ({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      isModalActiveRef.current = false;
-      activeSubmissionIdRef.current += 1;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, isBusy, handleSafeClose]);
@@ -332,8 +355,24 @@ export const CommonPaymentModal = ({
 
     setIsTokenizing(true);
 
+    clearTokenizationTimeout();
+    tokenizationTimeoutRef.current = setTimeout(() => {
+      if (
+        !hasCallbackHandled &&
+        isModalActiveRef.current &&
+        activeSubmissionIdRef.current === currentSubmissionId
+      ) {
+        hasCallbackHandled = true;
+        setIsTokenizing(false);
+        setModalError(
+          "Card authorization timed out. Please check your connection and try again.",
+        );
+      }
+    }, TOKENIZATION_TIMEOUT_MS);
+
     tokenpayInstanceRef.current.createToken(
       async (result) => {
+        clearTokenizationTimeout();
         if (
           !isModalActiveRef.current ||
           activeSubmissionIdRef.current !== currentSubmissionId ||
@@ -359,6 +398,7 @@ export const CommonPaymentModal = ({
             totalAmount: ctx.amount,
             name: ctx.cardholderName.trim(),
             zipcode: ctx.zipcode.trim(),
+            invoiceNum: ctx.invoiceNumber || String(Date.now()),
             isTest: ctx.gatewayMode === "TEST",
           });
 
@@ -421,6 +461,7 @@ export const CommonPaymentModal = ({
         }
       },
       (errorResult) => {
+        clearTokenizationTimeout();
         if (
           !isModalActiveRef.current ||
           activeSubmissionIdRef.current !== currentSubmissionId ||
