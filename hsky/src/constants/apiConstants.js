@@ -1,3 +1,9 @@
+/**
+ * @file hsky/src/constants/apiConstants.js
+ * @description Centralized API endpoint & query key constants for HSKY.
+ * Payment endpoints match HTKY's verified backend contract.
+ */
+
 import { ENV_CONFIG, MPI_PAYMENT_CONFIG } from "@shared/config/envConfig";
 
 export const BASE_URL = ENV_CONFIG.BASE_URL;
@@ -23,11 +29,12 @@ export const ENDPOINTS = Object.freeze({
     PARENT_LOGIN_WEB: "/api/school/parentLoginWeb",
     STUDENT_REGISTRATION: "/api/school/studentRegistration",
 
-    // Shared Payment & School Registration Endpoints
-    CLIENT_SETTINGS: "/api/appSettings/setting",
+    // Shared Payment & School Registration Endpoints (aligned with HTKY)
+    CLIENT_SETTINGS: "/api/appsettings/setting",
     ADD_SERVICE_CART_TEMP: "/api/bookingService/addServiceCartTemp",
-    MPI_CARD_PAYMENT_TEST: "/api/mpi/mpiCardPaymentTest",
-    MPI_CARD_PAYMENT_LIVE: "/api/mpi/mpiCardPayment",
+    ADD_TO_CART: "/api/bookingService/addServiceCart",
+    MPI_CARD_PAYMENT_TEST: "/api/vaaptech/mpiCardPaymentTest",
+    MPI_CARD_PAYMENT_LIVE: "/api/vaaptech/mpiCardPayment",
     REGISTER_STUDENT_CLASS: "/api/school/registerStudentClass",
 });
 
