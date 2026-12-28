@@ -1,11 +1,3 @@
-/**
- * @file hsky/src/hooks/queries/Events/useStep1Verification.js
- * @description Single common verification & autofill flow for BOTH:
- * 1. Already logged-in parent (Navbar login -> Register Now)
- * 2. Newly verified parent (Register Now -> Verify -> ParentLoginModal OTP)
- * Uses Zustand `useAuthStore` + `localStorage` (`hsky-auth-storage`) as the single source of truth.
- */
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getParentDetails } from "./eventRegistrationApi";
 import { useAuthStore } from "@/store/useAuthStore";
@@ -15,9 +7,6 @@ import { decodeBase64 } from "@/utils/base64";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const AUTH_STORAGE_KEY = "hsky-auth-storage";
 
-/**
- * Single helper to resolve active parent session from Zustand OR localStorage.
- */
 const resolveActiveParentSession = (storeState) => {
     const storeId = String(
         storeState?.user?.parentId ||
@@ -93,6 +82,8 @@ const mapParentDetailsAutofill = (record, fallbackRole) => {
     const fatherEmail = decodeBase64(record?.fatherEmail);
     const fatherPhone = decodeBase64(record?.fatherPhone);
 
+    const resolvedPrimaryId = String(record?._id || "").trim();
+
     const rawStudents = Array.isArray(record?.studentsList)
         ? record.studentsList
         : [];
@@ -117,6 +108,11 @@ const mapParentDetailsAutofill = (record, fallbackRole) => {
             ? { hearAboutOther: String(record.hearAboutOther).trim() }
             : {}),
         ...(primaryParent ? { primaryParent } : {}),
+
+        parentDevoteeId: resolvedPrimaryId,
+        motherDevoteeId: primaryParent === "Mother" ? resolvedPrimaryId : "",
+        fatherDevoteeId: primaryParent === "Father" ? resolvedPrimaryId : "",
+
         ...(motherEmail ? { motherEmail } : {}),
         ...(motherPhone ? { motherPhone } : {}),
         ...(record?.motherFirstName
@@ -207,15 +203,11 @@ export const useStep1Verification = ({
         };
     }, []);
 
-    /**
-     * SINGLE COMMON FUNCTION for both Case 1 (already logged in) & Case 2 (just verified).
-     * Calls `getParentDetails` once per parentId and autofills Step 1.
-     */
+
     const fetchAndAutofillParent = useCallback(async (parentId, token = "") => {
         const cleanId = String(parentId || "").trim();
         if (!cleanId) return;
 
-        // Prevent duplicate concurrent fetches for the same parentId
         if (loadedParentIdRef.current === cleanId) return;
         loadedParentIdRef.current = cleanId;
 
@@ -241,10 +233,7 @@ export const useStep1Verification = ({
                     mapParentDetailsAutofill(detailsResult.record, primaryParentRef.current)
                 );
                 setIsEmailVerified(true);
-                setStatusMessage({
-                    type: "success",
-                    text: "",
-                });
+                setStatusMessage({ type: "success", text: "" });
             } else {
                 setIsEmailVerified(true);
                 setStatusMessage({
@@ -271,10 +260,6 @@ export const useStep1Verification = ({
         }
     }, []);
 
-    /**
-     * Common effect: whenever this hook mounts OR auth state changes (Navbar login OR Modal login),
-     * resolve the active parent session and trigger `fetchAndAutofillParent`.
-     */
     useEffect(() => {
         const session = resolveActiveParentSession({
             isAuthenticated,
@@ -287,9 +272,6 @@ export const useStep1Verification = ({
             return;
         }
 
-        // Defer the fetch to the next task so state updates caused by it are
-        // performed from an asynchronous callback rather than synchronously in
-        // the effect body.
         const timeoutId = window.setTimeout(() => {
             fetchAndAutofillParent(session.parentId, session.token);
         }, 0);
@@ -310,9 +292,6 @@ export const useStep1Verification = ({
         setParentToken("");
     }, []);
 
-    /**
-     * Opens `ParentLoginModal` pre-filled with the email entered in Step 1.
-     */
     const handleOpenVerifyModal = useCallback(() => {
         const cleanEmail = String(primaryEmail || "").trim();
         if (!cleanEmail || !EMAIL_PATTERN.test(cleanEmail)) {
@@ -326,10 +305,6 @@ export const useStep1Verification = ({
         setIsLoginModalOpen(true);
     }, [primaryEmail]);
 
-    /**
-     * Triggered by `ParentLoginModal` `onSuccess(authUser)`.
-     * Just closes the modal and calls the exact same `fetchAndAutofillParent` helper.
-     */
     const handleLoginSuccess = useCallback(
         async (loggedInUser) => {
             setIsLoginModalOpen(false);
