@@ -52,7 +52,7 @@ export const DEFAULT_HSKY_NAV_ITEMS = Object.freeze([
         id: "hsky-nav-about",
         refDataName: "aboutHsky",
         label: "ABOUT HSKY",
-        path: ROUTES.HOME,
+        path: ROUTES.HSKY_TEAM,
         isExternal: false,
         iconUrl: "",
         children: Object.freeze([
@@ -60,7 +60,7 @@ export const DEFAULT_HSKY_NAV_ITEMS = Object.freeze([
                 id: "hsky-nav-team",
                 refDataName: "hskyTeam",
                 label: "HSKY TEAM",
-                path: ROUTES.HOME,
+                path: ROUTES.HSKY_TEAM,
                 isExternal: false,
                 iconUrl: "",
                 children: Object.freeze([]),
