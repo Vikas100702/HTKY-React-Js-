@@ -35,6 +35,13 @@ const EventsPage = lazy(() =>
   })),
 );
 
+// Class Registration Page
+const ClassRegistrationPage = lazy(() =>
+  import("./pages/ClassRegistration/ClassRegistrationPage").then((m) => ({
+    default: m.ClassRegistrationPage,
+  })),
+);
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -160,6 +167,24 @@ const AppRoutes = () => {
                     resetKey={location.key}
                   >
                     <EventsPage />
+                  </SectionErrorBoundary>
+                }
+              />
+
+              {/* CLASS REGISTRATION ROUTES */}
+              <Route
+                path={ROUTES.CLASS_REGISTRATION}
+                element={
+                  <SectionErrorBoundary sectionName="ClassRegistration">
+                    <ClassRegistrationPage />
+                  </SectionErrorBoundary>
+                }
+              />
+              <Route
+                path={ROUTES.CLASS_REGISTRATION_BASE}
+                element={
+                  <SectionErrorBoundary sectionName="ClassRegistration">
+                    <ClassRegistrationPage />
                   </SectionErrorBoundary>
                 }
               />
