@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { ArrowUpRight, ChevronDown, LogOut, Menu, X } from "lucide-react";
 import { useGetNavbar } from "@/hooks/queries/useGetNavbar";
 import { ParentLoginModal } from "@/components/auth/ParentLoginModal";
@@ -11,7 +11,7 @@ import { useUiStore } from "@/store/useUiStore";
 import borderImg from "@/assets/border-cropped.png";
 
 const selectIsMobileNavOpen = (state) => Boolean(state?.isMobileNavOpen);
-const selectSetMobileNavOpen = (state) => state?.setMobileNavOpen;
+const selectCloseMobileNav = (state) => state?.closeMobileNav;
 const selectToggleMobileNav = (state) => state?.toggleMobileNav;
 
 const selectIsAuthenticated = (state) => Boolean(state?.isAuthenticated);
@@ -87,7 +87,7 @@ const NavbarSkeleton = () => {
 
 export const Navbar = () => {
   const isMobileNavOpen = useUiStore(selectIsMobileNavOpen);
-  const setMobileNavOpen = useUiStore(selectSetMobileNavOpen);
+  const closeMobileNav = useUiStore(selectCloseMobileNav);
   const toggleMobileNav = useUiStore(selectToggleMobileNav);
 
   const isAuthenticated = useAuthStore(selectIsAuthenticated);
@@ -97,6 +97,7 @@ export const Navbar = () => {
   const [openDropdownId, setOpenDropdownId] = useState(null);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const navContainerRef = useRef(null);
+  const navigate = useNavigate();
 
   const { data: navItems = [], isLoading } = useGetNavbar();
 
@@ -116,9 +117,7 @@ export const Navbar = () => {
     const handleDocumentKeyDown = (event) => {
       if (event.key === "Escape") {
         setOpenDropdownId(null);
-        if (typeof setMobileNavOpen === "function") {
-          setMobileNavOpen(false);
-        }
+       closeMobileNav?.();
       }
     };
 
@@ -129,13 +128,11 @@ export const Navbar = () => {
       document.removeEventListener("pointerdown", handleDocumentPointerDown);
       document.removeEventListener("keydown", handleDocumentKeyDown);
     };
-  }, [setMobileNavOpen]);
+  }, [closeMobileNav]);
 
   const handleCloseAllMenus = () => {
     setOpenDropdownId(null);
-    if (typeof setMobileNavOpen === "function") {
-      setMobileNavOpen(false);
-    }
+    closeMobileNav?.();
   };
 
   const handleOpenLoginModal = () => {
@@ -152,13 +149,7 @@ export const Navbar = () => {
 
   const handleToggleMobileMenu = () => {
     setOpenDropdownId(null);
-    if (typeof toggleMobileNav === "function") {
-      toggleMobileNav();
-      return;
-    }
-    if (typeof setMobileNavOpen === "function") {
-      setMobileNavOpen(!isMobileNavOpen);
-    }
+    toggleMobileNav?.();
   };
 
   const handleToggleDropdown = (itemId) => {
@@ -177,7 +168,7 @@ export const Navbar = () => {
         style={STICKY_WRAPPER_STYLE}
       >
         <div
-          className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-1.5 flex items-center justify-center gap-3 xl:gap-5 backdrop-blur-md"
+          className="relative w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-1.5 flex items-center justify-center gap-3 xl:gap-5 backdrop-blur-md"
           style={{ backgroundColor: "rgba(255, 251, 235, 0.94)" }}
         >
           {/* LEFT DECORATIVE BORDER (Desktop 1024px+ only) */}
@@ -193,7 +184,7 @@ export const Navbar = () => {
 
           <nav
             aria-label="Primary School Navigation"
-            className="w-full lg:w-fit max-w-full shrink-0 rounded-2xl lg:rounded-full border shadow-[0_6px_18px_-5px_rgba(126,0,0,0.4)] transition-all"
+            className="w-full lg:w-fit max-w-full shrink-0 rounded-full border shadow-[0_6px_18px_-5px_rgba(126,0,0,0.4)] transition-all"
             style={{
               background: `linear-gradient(135deg, ${APP_COLORS.primary} 0%, #5c0000 50%, ${APP_COLORS.primary} 100%)`,
               borderColor: "rgba(251, 191, 36, 0.35)",
@@ -477,16 +468,29 @@ export const Navbar = () => {
                 </div>
               </div>
             </div>
+          </nav>
 
-            {/* MOBILE & TABLET VIEW (< 1024px): Smooth Collapsible Accordion Drawer */}
-            {isMobileNavOpen && (
-              <div
-                className="lg:hidden border-t px-4 pt-2 pb-3 space-y-1 rounded-b-2xl max-h-[75vh] overflow-y-auto"
-                style={{
-                  backgroundColor: "rgba(58, 0, 0, 0.96)",
-                  borderColor: "rgba(251, 191, 36, 0.25)",
-                }}
-              >
+          {/* RIGHT DECORATIVE BORDER (Desktop 1024px+ only) */}
+          <div
+            aria-hidden="true"
+            className="hidden lg:block flex-1 h-10 xl:h-12 bg-no-repeat bg-left scale-x-[-1] opacity-90 pointer-events-none select-none"
+            style={{
+              backgroundImage: `url(${borderImg})`,
+              backgroundSize: "contain",
+              maxHeight: "36px",
+            }}
+          />
+
+          {/* MOBILE & TABLET FLOATING ACCORDION DRAWER (< 1024px) */}
+          {isMobileNavOpen && (
+            <div
+              className="lg:hidden absolute left-4 right-4 sm:left-6 sm:right-6 top-[calc(100%+6px)] rounded-2xl border shadow-2xl overflow-hidden z-50"
+              style={{
+                background: `linear-gradient(180deg, ${APP_COLORS.primaryDark || "#5c0000"} 0%, #3a0000 100%)`,
+                borderColor: "rgba(251, 191, 36, 0.35)",
+              }}
+            >
+              <div className="px-4 py-2 max-h-[75vh] overflow-y-auto divide-y divide-white/10">
                 {navItems.map((item) => {
                   const hasChildren =
                     Array.isArray(item.children) && item.children.length > 0;
@@ -494,11 +498,8 @@ export const Navbar = () => {
                   const isLoginTrigger = isParentLoginItem(item);
 
                   return (
-                    <div
-                      key={item.id}
-                      className="border-b border-white/10 last:border-none"
-                    >
-                      <div className="flex items-center justify-between py-2">
+                    <div key={item.id}>
+                      <div className="flex items-center justify-between py-2.5">
                         {isLoginTrigger ? (
                           isAuthenticated ? (
                             <div className="flex flex-1 items-center justify-between">
@@ -640,19 +641,8 @@ export const Navbar = () => {
                   );
                 })}
               </div>
-            )}
-          </nav>
-
-          {/* RIGHT DECORATIVE BORDER (Desktop 1024px+ only) */}
-          <div
-            aria-hidden="true"
-            className="hidden lg:block flex-1 h-10 xl:h-12 bg-no-repeat bg-left scale-x-[-1] opacity-90 pointer-events-none select-none"
-            style={{
-              backgroundImage: `url(${borderImg})`,
-              backgroundSize: "contain",
-              maxHeight: "36px",
-            }}
-          />
+            </div>
+          )}
         </div>
 
         {/* Subtle Warm Gold Bottom Hairline Accent */}
@@ -672,7 +662,7 @@ export const Navbar = () => {
         onSuccess={() => setIsLoginModalOpen(false)}
         onRegisterClick={() => {
           setIsLoginModalOpen(false);
-          // Registration modal will be connected next
+          navigate(ROUTES.CLASS_REGISTRATION_BASE);
         }}
       />
     </>
