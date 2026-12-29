@@ -30,12 +30,15 @@ export const cleanDisplayText = (rawText) => {
     }
 
     return rawText
-        .replace(/&/gi, "&")
-        .replace(/\u00a0/gi, " ")
-        .replace(/"/gi, '"')
-        .replace(/'/gi, "'")
-        .replace(/</gi, "<")
-        .replace(/>/gi, ">")
+        .replace(/&amp;nbsp;/gi, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&#160;/gi, " ")
+        .replace(/\u00a0/g, " ")
+        .replace(/&amp;/gi, "&")
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;|&apos;/gi, "'")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
         .replace(/\s+/g, " ")
         .trim();
 };
