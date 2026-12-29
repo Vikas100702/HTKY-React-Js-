@@ -17,6 +17,7 @@ export const ROUTES = Object.freeze({
     CLASS_REGISTRATION: "/registration-form/:sessionId/CLASS-REGISTRATION",
     CLASS_REGISTRATION_BASE: "/class-registration",
     HSKY_TEAM: "/hsky-team",
+    SCHOOL_CALENDAR: "/school-calendar",
     NOT_FOUND: "*",
 });
 
