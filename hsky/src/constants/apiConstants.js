@@ -43,6 +43,7 @@ export const QUERY_KEYS = Object.freeze({
     NAV_MENU: Object.freeze(["hsky", "navMenu"]),
     FOOTER: Object.freeze(["hsky", "footer"]),
     HOME_CONTENT: Object.freeze(["hsky", "homeContent"]),
+    SCHOOL_BANNER: Object.freeze(["hsky", "schoolBanner"]),
     SCHOOL_SESSION: Object.freeze(["hsky", "schoolSession"]),
     SCHOOL_EVENTS: Object.freeze(["hsky", "schoolEvents"]),
     CLASSES: Object.freeze(["hsky", "classes"]),
