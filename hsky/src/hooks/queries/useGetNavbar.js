@@ -69,7 +69,7 @@ export const DEFAULT_HSKY_NAV_ITEMS = Object.freeze([
                 id: "hsky-nav-guidelines",
                 refDataName: "parentGuidelines",
                 label: "PARENT GUIDELINES",
-                path: ROUTES.HOME,
+                path: ROUTES.PARENT_GUIDELINES,
                 isExternal: false,
                 iconUrl: "",
                 children: Object.freeze([]),
