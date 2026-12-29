@@ -43,7 +43,7 @@ export const DEFAULT_HSKY_NAV_ITEMS = Object.freeze([
         id: "hsky-nav-registration",
         refDataName: "registrationForm",
         label: "REGISTRATION FORM",
-        path: ROUTES.HOME,
+        path: ROUTES.CLASS_REGISTRATION_BASE,
         isExternal: false,
         iconUrl: "",
         children: Object.freeze([]),
