@@ -49,6 +49,12 @@ const HskyTeamPage = lazy(() =>
   }))
 );
 
+const SchoolCalendarPage = lazy(() => 
+  import("./pages/About/SchoolCalendarPage").then((m) => ({
+    default: m.SchoolCalendarPage,
+  }))
+);
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -184,6 +190,14 @@ const AppRoutes = () => {
                 element={
                   <SectionErrorBoundary sectionName="HskyTeam">
                     <HskyTeamPage />
+                  </SectionErrorBoundary>
+                }
+              />
+              <Route
+                path={ROUTES.SCHOOL_CALENDAR}
+                element={
+                  <SectionErrorBoundary sectionName="SchoolCalendar">
+                    <SchoolCalendarPage />
                   </SectionErrorBoundary>
                 }
               />
