@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Calendar,
@@ -11,32 +11,17 @@ import {
 } from "lucide-react";
 import { APP_COLORS } from "@/constants/appColors";
 import { useGetConsentPolicies } from "@/hooks/queries/Events/useGetConsentPolicies";
+import { useGetSchoolGrades } from "../../../../hooks/queries/ClassResgistration/useGetSchoolGrades";
 import { ParentLoginModal } from "@/components/auth/ParentLoginModal";
 import { ConsentPolicyModal } from "./ConsentPolicyModal";
+import { useNavigate } from "react-router-dom";
+import { ROUTES } from "@/constants/routes";
 
 const HEAR_ABOUT_OPTIONS = [
   "Existing Student",
   "Through Friends/Family",
   "Social Media",
   "Other",
-];
-
-const GRADE_OPTIONS = [
-  "Pre-K",
-  "Pre-K2",
-  "Grade K",
-  "Grade 1",
-  "Grade 2",
-  "Grade 3",
-  "Grade 4",
-  "Grade 5",
-  "Grade 6",
-  "Grade 7",
-  "Grade 8",
-  "Grade 9",
-  "Grade 10",
-  "Grade 11",
-  "Grade 12",
 ];
 
 const MONTHS = [
@@ -322,8 +307,6 @@ const ReadOnlyField = ({ label, value, badge = null }) => (
 
 /**
  * Reusable parent details fieldset for Mother or Father.
- * Shows clean read-only summary text when verified & autofilled;
- * otherwise renders standard editable inputs + Verify trigger for Primary Parent.
  */
 const ParentDetailsSection = ({
   role,
@@ -413,7 +396,6 @@ const ParentDetailsSection = ({
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {/* Email (+ Shared Login Modal trigger for Primary Parent) */}
             <div>
               <label htmlFor={`reg-${prefix}-email`} className={LABEL_CLASS}>
                 Email {isPrimary && <span className="text-red-600">*</span>}
@@ -453,7 +435,6 @@ const ParentDetailsSection = ({
                 )}
               </div>
 
-              {/* Verification Status Message */}
               {isPrimary && verification.statusMessage?.text && (
                 <p
                   role={
@@ -472,7 +453,6 @@ const ParentDetailsSection = ({
               )}
             </div>
 
-            {/* Phone Number */}
             <div>
               <label htmlFor={`reg-${prefix}-phone`} className={LABEL_CLASS}>
                 Phone number
@@ -492,7 +472,6 @@ const ParentDetailsSection = ({
               </div>
             </div>
 
-            {/* First Name */}
             <div>
               <label
                 htmlFor={`reg-${prefix}-first-name`}
@@ -510,7 +489,6 @@ const ParentDetailsSection = ({
               />
             </div>
 
-            {/* Last Name */}
             <div>
               <label
                 htmlFor={`reg-${prefix}-last-name`}
@@ -529,7 +507,6 @@ const ParentDetailsSection = ({
             </div>
           </div>
 
-          {/* WhatsApp Consent */}
           <div className="pt-0.5 flex flex-wrap items-center gap-x-5 gap-y-1.5">
             <span className="text-xs font-semibold text-stone-800">
               Consent to add my cell number to Hindu School WhatsApp group
@@ -566,13 +543,29 @@ export const Step1StudentDetails = ({
   onNext,
   onCancel,
   verification,
-  isSubmitting = false
+  isSubmitting = false,
+  allowEditExistingGrade = false,
+  lockedGradeStudentIds = [],
 }) => {
   const [validationError, setValidationError] = useState("");
-  const [activeConsentType, setActiveConsentType] = useState(null); // "parent" | "volunteer" | null
+  const [activeConsentType, setActiveConsentType] = useState(null);
   const primaryColor = APP_COLORS?.primary || "#900000";
+  const navigate = useNavigate();
 
   const { data: consentPolicies } = useGetConsentPolicies();
+  const { data: gradeOptions = [], isLoading: isGradesLoading } =
+    useGetSchoolGrades();
+
+  const lockedGradeSet = useMemo(
+    () =>
+      new Set(
+        (Array.isArray(lockedGradeStudentIds) ? lockedGradeStudentIds : []).map(
+          (id) => String(id).trim(),
+        ),
+      ),
+    [lockedGradeStudentIds],
+  );
+
   const activePolicy = activeConsentType
     ? consentPolicies?.[activeConsentType] || null
     : null;
@@ -709,7 +702,6 @@ export const Step1StudentDetails = ({
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Autofill loading banner for logged-in parents */}
         {verification.isLoadingDetails && (
           <div
             role="status"
@@ -734,7 +726,7 @@ export const Step1StudentDetails = ({
           </div>
         )}
 
-        {/* How did you hear about Hindu School? + Conditional Other + Primary Parent */}
+        {/* How did you hear about Hindu School? + Primary Parent */}
         <div className="space-y-3">
           {verification.isEmailVerified ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -831,7 +823,7 @@ export const Step1StudentDetails = ({
           )}
         </div>
 
-        {/* Mother & Father Sections (Selected Primary Parent always renders on TOP) */}
+        {/* Mother & Father Sections */}
         {parentOrder.map((role) => (
           <ParentDetailsSection
             key={role}
@@ -852,10 +844,13 @@ export const Step1StudentDetails = ({
 
           <div className="space-y-3">
             {students.map((student, idx) => {
-              const isLocked = Boolean(student.isExisting);
-              const canRemove = !isLocked && students.length > 1;
+              const isExisting = Boolean(student.isExisting);
+              const isGradeLocked =
+                !allowEditExistingGrade ||
+                lockedGradeSet.has(String(student.id));
+              const canRemove = !isExisting && students.length > 1;
 
-              if (isLocked) {
+              if (isExisting) {
                 return (
                   <div
                     key={student.id}
@@ -878,16 +873,53 @@ export const Step1StudentDetails = ({
                       </p>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
-                          Current School Grade
-                        </span>
-                        <p className="text-sm font-medium text-stone-900">
-                          {student.grade || "—"}
-                        </p>
-                      </div>
+                      {isGradeLocked ? (
+                        <div>
+                          <span className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500">
+                            Current School Grade
+                          </span>
+                          <p className="text-sm font-medium text-stone-900">
+                            {student.grade || "—"}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="flex-1 min-w-0">
+                          <label
+                            htmlFor={`reg-student-${idx}-grade`}
+                            className="block text-[11px] font-semibold uppercase tracking-wide text-stone-500 mb-0.5"
+                          >
+                            Current School Grade
+                          </label>
+                          <select
+                            id={`reg-student-${idx}-grade`}
+                            value={student.grade}
+                            disabled={isGradesLoading}
+                            onChange={(e) =>
+                              handleStudentChange(
+                                student.id,
+                                "grade",
+                                e.target.value,
+                              )
+                            }
+                            className={INPUT_CLASS}
+                          >
+                            <option value="">
+                              {isGradesLoading
+                                ? "Loading grades..."
+                                : "Select Grade"}
+                            </option>
+                            {gradeOptions.map((g) => (
+                              <option key={g.id} value={g.value}>
+                                {g.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                       <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-700">
-                        Saved
+                        {isGradeLocked && lockedGradeSet.has(String(student.id))
+                          ? "Registered"
+                          : "Saved"}
                       </span>
                     </div>
                   </div>
@@ -959,15 +991,18 @@ export const Step1StudentDetails = ({
                     <select
                       id={`reg-student-${idx}-grade`}
                       value={student.grade}
+                      disabled={isGradesLoading}
                       onChange={(e) =>
                         handleStudentChange(student.id, "grade", e.target.value)
                       }
                       className={INPUT_CLASS}
                     >
-                      <option value="">Select Grade</option>
-                      {GRADE_OPTIONS.map((grade) => (
-                        <option key={grade} value={grade}>
-                          {grade}
+                      <option value="">
+                        {isGradesLoading ? "Loading grades..." : "Select Grade"}
+                      </option>
+                      {gradeOptions.map((g) => (
+                        <option key={g.id} value={g.value}>
+                          {g.label}
                         </option>
                       ))}
                     </select>
@@ -1116,7 +1151,7 @@ export const Step1StudentDetails = ({
         onCancel={() => setActiveConsentType(null)}
       />
 
-      {/* Shared Parent Login Modal (single source of truth for OTP verification) */}
+      {/* Shared Parent Login Modal */}
       <ParentLoginModal
         isOpen={verification.isLoginModalOpen}
         onClose={() => verification.setIsLoginModalOpen(false)}
@@ -1130,6 +1165,7 @@ export const Step1StudentDetails = ({
         autoSendOtp
         onRegisterClick={() => {
           verification.setIsLoginModalOpen(false);
+          navigate(ROUTES.CLASS_REGISTRATION_BASE);
         }}
       />
     </>
