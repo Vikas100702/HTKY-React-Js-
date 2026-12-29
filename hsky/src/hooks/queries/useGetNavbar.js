@@ -78,7 +78,7 @@ export const DEFAULT_HSKY_NAV_ITEMS = Object.freeze([
                 id: "hsky-nav-calendar",
                 refDataName: "schoolCalendar",
                 label: "SCHOOL CALENDAR",
-                path: ROUTES.HOME,
+                path: ROUTES.SCHOOL_CALENDAR,
                 isExternal: false,
                 iconUrl: "",
                 children: Object.freeze([]),
