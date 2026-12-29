@@ -1,4 +1,4 @@
-import { create } from "axios";
+import { create } from "zustand";
 import { addBreadcrumb } from "../utils/logger";
 
 const MAX_ACTIVE_TOASTS = 2;
