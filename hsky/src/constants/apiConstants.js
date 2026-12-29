@@ -46,6 +46,8 @@ export const QUERY_KEYS = Object.freeze({
     SCHOOL_SESSION: Object.freeze(["hsky", "schoolSession"]),
     SCHOOL_EVENTS: Object.freeze(["hsky", "schoolEvents"]),
     CLASSES: Object.freeze(["hsky", "classes"]),
+    SCHOOL_GRADES: Object.freeze(["hsky", "schoolGrades"]),
+    SCHOOL_BOOKS: Object.freeze(["hsky", "schoolBooks"]),
     GALLERY: Object.freeze(["hsky", "gallery"]),
     CONSENT_POLICIES: Object.freeze(["hsky", "consentPolicies"]),
     PAYMENT_GATEWAY: Object.freeze(["hsky", "paymentGateway"]),
