@@ -42,6 +42,13 @@ const ClassRegistrationPage = lazy(() =>
   })),
 );
 
+// About Hsky Pages
+const HskyTeamPage = lazy(() =>
+  import("./pages/About/HskyTeamPage").then((m) => ({
+    default: m.HskyTeamPage,
+  }))
+);
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -167,6 +174,16 @@ const AppRoutes = () => {
                     resetKey={location.key}
                   >
                     <EventsPage />
+                  </SectionErrorBoundary>
+                }
+              />
+
+              {/* ABOUT HSKY ROUTES */}
+              <Route
+                path={ROUTES.HSKY_TEAM}
+                element={
+                  <SectionErrorBoundary sectionName="HskyTeam">
+                    <HskyTeamPage />
                   </SectionErrorBoundary>
                 }
               />
