@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { ENDPOINTS, QUERY_KEYS } from "@/constants/apiConstants";
-import { ROUTES } from "@/constants/routes";
+import { ROUTES } from "../../../constants/routes";
 import { buildComponentConfigPayload } from "@/utils/apiPayloadBuilder";
 import {
     cleanDisplayText,
@@ -66,7 +66,7 @@ export const adaptSchoolSessionData = (rawResponse) => {
             timeRange,
             lateDate,
             ctaLabel: "CLICK HERE TO REGISTER",
-            ctaPath: ROUTES.HOME,
+            ctaPath: ROUTES.CLASS_REGISTRATION,
         });
     } catch (error) {
         logError("HSKY_SCHOOL_SESSION_ADAPTER_ERROR", error);
