@@ -49,6 +49,12 @@ const HskyTeamPage = lazy(() =>
   }))
 );
 
+const ParentGuidelinesPage = lazy(() =>
+  import("./pages/About/ParentGuidelinesPage").then((m) => ({
+    default: m.ParentGuidelinesPage,
+  })),
+);
+
 const SchoolCalendarPage = lazy(() => 
   import("./pages/About/SchoolCalendarPage").then((m) => ({
     default: m.SchoolCalendarPage,
@@ -190,6 +196,14 @@ const AppRoutes = () => {
                 element={
                   <SectionErrorBoundary sectionName="HskyTeam">
                     <HskyTeamPage />
+                  </SectionErrorBoundary>
+                }
+              />
+              <Route
+                path={ROUTES.PARENT_GUIDELINES}
+                element={
+                  <SectionErrorBoundary sectionName="ParentGuidelines">
+                    <ParentGuidelinesPage />
                   </SectionErrorBoundary>
                 }
               />
