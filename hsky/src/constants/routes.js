@@ -14,6 +14,8 @@ export const ROUTES = Object.freeze({
     GALLERY: "/gallery",
     GALLERY_DETAIL: "/gallery/:slug/:id",
     EVENTS: "/events",
+    CLASS_REGISTRATION: "/registration-form/:sessionId/CLASS-REGISTRATION",
+    CLASS_REGISTRATION_BASE: "/class-registration",
     NOT_FOUND: "*",
 });
 
