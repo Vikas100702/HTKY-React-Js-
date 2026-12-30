@@ -14,6 +14,7 @@ import { HomePage } from "@/pages/Home/HomePage";
 import { ROUTES } from "./constants/routes";
 import { APP_COLORS } from "@/constants/appColors";
 import { APP_ELEVATION, APP_FONTS, APP_STRINGS } from "@/constants/appTheme";
+import AuthGuard from "./components/auth/AuthGuard";
 
 // GALLERY PAGES
 const GalleryPage = lazy(() =>
@@ -46,7 +47,7 @@ const ClassRegistrationPage = lazy(() =>
 const HskyTeamPage = lazy(() =>
   import("./pages/About/HskyTeamPage").then((m) => ({
     default: m.HskyTeamPage,
-  }))
+  })),
 );
 
 const ParentGuidelinesPage = lazy(() =>
@@ -55,10 +56,16 @@ const ParentGuidelinesPage = lazy(() =>
   })),
 );
 
-const SchoolCalendarPage = lazy(() => 
+const SchoolCalendarPage = lazy(() =>
   import("./pages/About/SchoolCalendarPage").then((m) => ({
     default: m.SchoolCalendarPage,
-  }))
+  })),
+);
+
+const SchoolBookPage = lazy(() =>
+  import("./pages/About/SchoolBookPage").then((m) => ({
+    default: m.SchoolBookPage,
+  })),
 );
 
 const queryClient = new QueryClient({
@@ -213,6 +220,16 @@ const AppRoutes = () => {
                   <SectionErrorBoundary sectionName="SchoolCalendar">
                     <SchoolCalendarPage />
                   </SectionErrorBoundary>
+                }
+              />
+              <Route
+                path={ROUTES.SCHOOL_BOOK}
+                element={
+                  <AuthGuard>
+                    <SectionErrorBoundary sectionName="SchoolBook">
+                      <SchoolBookPage />
+                    </SectionErrorBoundary>
+                  </AuthGuard>
                 }
               />
 
