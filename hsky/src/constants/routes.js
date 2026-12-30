@@ -19,6 +19,7 @@ export const ROUTES = Object.freeze({
     HSKY_TEAM: "/hsky-team",
     SCHOOL_CALENDAR: "/school-calendar",
     PARENT_GUIDELINES: "/parent-guidelines",
+    SCHOOL_BOOK: "/school-book",
     NOT_FOUND: "*",
 });
 
