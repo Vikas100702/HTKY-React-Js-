@@ -87,7 +87,7 @@ export const DEFAULT_HSKY_NAV_ITEMS = Object.freeze([
                 id: "hsky-nav-book",
                 refDataName: "schoolBook",
                 label: "SCHOOL BOOK",
-                path: ROUTES.HOME,
+                path: ROUTES.SCHOOL_BOOK,
                 isExternal: false,
                 iconUrl: "",
                 children: Object.freeze([]),
