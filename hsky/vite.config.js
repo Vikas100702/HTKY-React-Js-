@@ -37,5 +37,35 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'react-vendor',
+                test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+              },
+              {
+                name: 'query-vendor',
+                test: /[\\/]node_modules[\\/]@tanstack[\\/]/,
+              },
+              {
+                name: 'firebase-vendor',
+                test: /[\\/]node_modules[\\/](firebase|@firebase)[\\/]/,
+              },
+              {
+                name: 'icons-vendor',
+                test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              },
+              {
+                name: 'vendor',
+                test: /[\\/]node_modules[\\/]/,
+              },
+            ],
+          },
+        },
+      },
+    },
   };
 });
